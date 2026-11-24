@@ -3,8 +3,9 @@
  * NAUTILUS: A PÁGINA PRÓPRIA DO NEGÓCIO — o mesmo dossiê da gaveta do quadro,
  * em tela cheia, com a linha do tempo ao lado.
  *
- * Os dados vêm do MESMO quadro do funil (`useBoard` com `?lead=`, que mantém o
- * negócio mesmo com o recorte de encerrados antigos), então a página e a gaveta
+ * Os dados vêm do MESMO quadro do funil (`useBoard` com `?lead=`, que traz o
+ * negócio mesmo fora da página da coluna e do recorte de encerrados antigos),
+ * então a página e a gaveta
  * nunca discordam sobre o negócio. Mudar de etapa fica no quadro, onde moram as
  * travas de campos obrigatórios e de motivo de perda: a página mostra a etapa e
  * leva até lá.
@@ -30,7 +31,11 @@ export function PaginaDoNegocio({ leadId, pipelineId }: { leadId: string; pipeli
     () => new Map((members ?? []).map((m) => [m.user_id, m.full_name])),
     [members],
   );
-  const lead = data?.leads.find((l) => l.id === leadId) ?? null;
+  // O quadro vem por coluna (migration 9976): o negócio do `?lead=` volta mesmo
+  // fora da primeira página, e, quando não entra numa coluna, vem ao lado.
+  const lead =
+    data?.leads.find((l) => l.id === leadId) ??
+    (data?.lead_pedido?.id === leadId ? data.lead_pedido : null);
   const linkDoQuadro = `/app/pipelines/${pipelineId}?lead=${leadId}`;
 
   return (

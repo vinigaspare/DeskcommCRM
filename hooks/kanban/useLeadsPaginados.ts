@@ -4,9 +4,8 @@
  *
  * ─── Por que uma consulta por página, e não o funil inteiro ─────────────────
  *
- * O quadro já lê o funil todo (`useBoard`) porque precisa de todas as colunas
- * montadas. A lista existe justamente para o funil que NÃO cabe numa leitura
- * só: uma linha por negócio, uma página por vez, paginada no BANCO. Por isso o
+ * O quadro (`useBoard`) monta todas as colunas, uma página de cada (migration
+ * 9976). A lista existe para o funil que se lê melhor em linhas: uma linha por negócio, uma página por vez, paginada no BANCO. Por isso o
  * hook busca `?page=`, e não fatia em memória um array que veio completo — a
  * diferença não é de estilo, é o custo que a issue mede (o quadro levou 19 s
  * num funil migrado, e a lista não tem esse teto).

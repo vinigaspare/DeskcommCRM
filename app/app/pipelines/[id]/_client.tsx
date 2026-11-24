@@ -45,9 +45,9 @@ import { CalendarBlank, Gear, Kanban, List, Plus } from "@/lib/ui/icons";
 import { resumoDoFunil } from "@/lib/nautilus/funil";
 import { formatSomaPorMoeda, formatValorDoNegocio, MOEDA_PADRAO, somaPorMoeda } from "@/lib/money";
 import type { LeadFilters } from "@/lib/kanban/filters";
-import { applyFilters, filtersFromParams, filtersToParams } from "@/lib/kanban/filters";
+import { filtersFromParams, filtersToParams } from "@/lib/kanban/filters";
+import { totaisDoQuadro } from "@/lib/kanban/quadro-por-etapa";
 import type { Pipeline, Stage } from "@/lib/kanban/types";
-import { categoriaDoMotivo } from "@/lib/leads/motivos-de-perda-do-funil";
 import { ROLE_RANK, type Role } from "@/lib/auth/types";
 import { cn } from "@/lib/utils";
 import { ResumoDoFunil } from "@/components/nautilus/ResumoDoFunil";
@@ -263,22 +263,33 @@ export function PipelinePageClient({
   /**
    * ⚠️ A LEITURA CARA SÓ QUANDO ELA É A RESPOSTA (#3172, item 4 do CR).
    *
-   * O quadro lê o funil INTEIRO; a lista existe para não lê-lo. Com a Lista
+   * O quadro monta todas as colunas (uma página de cada, com os totais do
+   * funil inteiro contados no banco); a Lista lê só a página dela. Com a Lista
    * aberta, `enabled: false` desliga a consulta do quadro — e com ela o canal
    * de realtime e a rede de segurança —, e o que a tela paga é a página da
    * rota `…/leads` mais as duas consultas leves do server component.
    *
-   * Quadro e Calendário continuam exatamente como hoje: as duas olham o mesmo
-   * funil, e uma delas (o quadro) é quem alimenta o calendário.
+   * Quadro e Calendário olham o mesmo funil e a MESMA barra. Quem filtra é o
+   * banco, sobre o funil inteiro (migration 9976): o quadro vem por coluna, com
+   * o total exato de cada uma, e o Calendário com um teto único que ele diz.
    */
-  const { data, isLoading, error, pulses, realtimeStatus, seguranca } = useBoard(
-    pipelineId,
-    searchParams.get("lead"),
-    { enabled: visao !== "lista" },
-  );
+  const filters = useMemo(() => filtersFromParams(searchParams), [searchParams]);
+  const {
+    data,
+    isLoading,
+    error,
+    pulses,
+    realtimeStatus,
+    seguranca,
+    carregarMais,
+    carregandoEtapas,
+  } = useBoard(pipelineId, searchParams.get("lead"), {
+    enabled: visao !== "lista",
+    filtros: filters,
+    visao: visao === "calendario" ? "calendario" : "quadro",
+  });
   const router = useRouter();
   const pathname = usePathname();
-  const filters = useMemo(() => filtersFromParams(searchParams), [searchParams]);
   const setFilters = useCallback(
     (next: LeadFilters) => {
       const p = new URLSearchParams(filtersToParams(next));
@@ -326,16 +337,11 @@ export function PipelinePageClient({
   }, []);
 
   /**
-   * Motivo e categoria da perda (#1537): a categoria NÃO vem no lead — ela é
-   * `settings.lost_reasons` do funil, que o payload do quadro já traz. O
-   * resolvedor é o MESMO que o relatório usa (`categoriaDoMotivo`), para o
-   * filtro e o relatório nunca dizerem coisas diferentes.
+   * Os negócios que a tela desenha JÁ vêm filtrados do banco (a barra inteira,
+   * motivo e categoria da perda inclusive, sobre o funil inteiro). Filtrar de
+   * novo aqui, em memória, seria filtrar a PÁGINA — e era isso que errava.
    */
-  const categoriaDo = useMemo(() => {
-    const settings = data?.pipeline.settings;
-    return (motivo: string) => categoriaDoMotivo(motivo, settings);
-  }, [data?.pipeline.settings]);
-  const filteredLeads = data ? applyFilters(data.leads, filters, { categoriaDo }) : [];
+  const filteredLeads = data?.leads ?? [];
   // NÃO é a conta do FilterBar: o seletor de filtro lista as três caixas
   // (`marcadoresDoCard`: negócio, contato e conversa), e esta lista, a da tag em
   // lote, só `lead.tags` — é lá que a ação em lote grava (#852). O `useMemo` é o
@@ -349,22 +355,26 @@ export function PipelinePageClient({
   );
   const nomeAtual = data?.pipeline.name ?? initialName;
   /**
-   * O RESUMO DA FAIXA: quantos negócios a tela está mostrando e quanto somam.
-   * Sai da MESMA lista filtrada que o quadro desenha, e a soma é por moeda,
-   * como no total de cada coluna (`StageColumn`): nunca se somam moedas
-   * diferentes.
+   * O RESUMO DA FAIXA: quantos negócios o FILTRO alcança e quanto somam. Vem da
+   * soma das colunas que o banco contou (o funil inteiro, não a página), e a
+   * soma é por moeda, como no total de cada coluna (`StageColumn`): nunca se
+   * somam moedas diferentes. Sem `colunas` (resposta antiga), a conta é a da
+   * lista carregada, como era.
    */
-  const totaisDaTela = somaPorMoeda(
-    filteredLeads,
-    (l) => l.value_cents,
-    (l) => l.currency ?? MOEDA_PADRAO,
-  );
+  const doQuadro = data?.colunas ? totaisDoQuadro(data.colunas) : null;
+  const totaisDaTela =
+    doQuadro?.totais ??
+    somaPorMoeda(
+      filteredLeads,
+      (l) => l.value_cents,
+      (l) => l.currency ?? MOEDA_PADRAO,
+    );
   // A Lista pagina no banco e não sabe o total: ali o resumo não aparece, em
   // vez de mostrar a conta de um quadro que nem foi lido.
   const resumo =
     data && visao !== "lista"
       ? {
-          quantos: filteredLeads.length,
+          quantos: doQuadro?.quantos ?? filteredLeads.length,
           soma: [...totaisDaTela.values()].some((cents) => cents > 0)
             ? // Soma redonda sem ",00", como o total de cada coluna.
               formatSomaPorMoeda(totaisDaTela, (cents, moeda) =>
@@ -376,7 +386,12 @@ export function PipelinePageClient({
   // Se há negócio parado, o resumo da faixa vem com o triângulo de atenção: é
   // o que a faixa bege de largura inteira dizia antes de virar este botão.
   const temParado = useMemo(
-    () => (data ? resumoDoFunil(data.leads, data.stages, new Date()).parados > 0 : false),
+    () =>
+      data
+        ? data.resumo
+          ? data.resumo.parados > 0
+          : resumoDoFunil(data.leads, data.stages, new Date()).parados > 0
+        : false,
     [data],
   );
 
@@ -522,13 +537,16 @@ export function PipelinePageClient({
           filters={filters}
           onChange={setFilters}
           leads={data?.leads ?? []}
+          opcoes={data?.opcoes ?? null}
           settings={data?.pipeline.settings}
           resumo={
             resumo && data
               ? {
                   rotulo: `${resumo.quantos} ${resumo.quantos === 1 ? t("negócio") : t("negócios")}${resumo.soma ? ` · ${resumo.soma}` : ""}`,
                   atencao: temParado,
-                  detalhe: <ResumoDoFunil stages={data.stages} leads={data.leads} />,
+                  detalhe: (
+                    <ResumoDoFunil stages={data.stages} leads={data.leads} resumo={data.resumo} />
+                  ),
                 }
               : null
           }
@@ -602,13 +620,15 @@ export function PipelinePageClient({
           <EsqueletoDoQuadro />
         </>
       ) : visao === "calendario" ? (
-        // A MESMA lista filtrada do quadro: as duas abas olham o mesmo funil,
-        // e discordar sobre quem está nele seria pior do que não ter filtro.
+        // A MESMA barra do quadro, filtrada no banco: as duas abas olham o mesmo
+        // funil. O Calendário não pagina por coluna; ele recebe um teto único
+        // (`TETO_DO_CALENDARIO`) e diz quando o filtro alcança mais que isso.
         <CalendarioDoFunil
           pipelineId={pipelineId}
           pipeline={data.pipeline}
           stages={data.stages}
           leads={filteredLeads}
+          totalNoFiltro={doQuadro?.quantos}
         />
       ) : (
         <KanbanBoard
@@ -622,6 +642,10 @@ export function PipelinePageClient({
           leadInicial={searchParams.get("lead")}
           podeRenomearEtapa={ROLE_RANK[role] >= ROLE_RANK.manager}
           onAdicionarNaEtapa={abrirNovo}
+          colunas={data.colunas}
+          leadForaDoQuadro={data.lead_pedido ?? null}
+          onCarregarMais={carregarMais}
+          carregandoEtapas={carregandoEtapas}
         />
       )}
       <BulkActionBar

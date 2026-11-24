@@ -13,7 +13,12 @@
 import { describe, expect, it } from "vitest";
 
 import { midpoint } from "./fractional-indexing";
-import { posicaoNoFimDaEtapa, proximoNaEtapaInteira } from "./vizinho-na-etapa";
+import {
+  posicaoDeBaixoNaEtapa,
+  posicaoNoFimDaEtapa,
+  posicaoNoFimDaEtapaPaginada,
+  proximoNaEtapaInteira,
+} from "./vizinho-na-etapa";
 
 type Card = { id: string; position_in_stage: number };
 
@@ -110,5 +115,61 @@ describe("posicaoNoFimDaEtapa", () => {
 
   it("o próprio card sai da conta: mover para a etapa em que ele já é o último não o empurra", () => {
     expect(posicaoNoFimDaEtapa([card("a", 1000), card(ARRASTADO, 9000)], ARRASTADO)).toBe(2000);
+  });
+});
+
+describe("posicaoDeBaixoNaEtapa — o quadro paginado (migration 9976)", () => {
+  const comVizinho = (id: string, pos: number, seguinte: number | null) => ({
+    ...card(id, pos),
+    posicao_seguinte: seguinte,
+  });
+
+  it("⭐ entre dois visíveis com um escondido no meio, o de baixo é o escondido", () => {
+    // a=1000, escondido=1500 (filtro), b=2000. A média ia em 1500, em cima dele.
+    const abaixo = posicaoDeBaixoNaEtapa(comVizinho("a", 1000, 1500), card("b", 2000), 1000);
+    expect(abaixo).toBe(1500);
+    expect(midpoint(1000, abaixo)).toBe(1250);
+  });
+
+  it("⭐ no fim da página, com a coluna maior do que veio, o de baixo é o próximo não carregado", () => {
+    expect(posicaoDeBaixoNaEtapa(comVizinho("a", 50_000, 51_000), null, 1000)).toBe(51_000);
+  });
+
+  it("no topo, a primeira posição da etapa inteira", () => {
+    expect(posicaoDeBaixoNaEtapa(null, card("b", 5000), 1000)).toBe(1000);
+  });
+
+  it("o visível vence quando é menor (card solto ali depois da leitura)", () => {
+    expect(posicaoDeBaixoNaEtapa(comVizinho("a", 1000, 2000), card("novo", 1500), 1000)).toBe(1500);
+  });
+
+  it("empate entre visíveis continua cancelando (NaN), como antes", () => {
+    const abaixo = posicaoDeBaixoNaEtapa(comVizinho("a", 1000, 3000), card("b", 1000), 1000);
+    expect(Number.isNaN(midpoint(1000, abaixo))).toBe(true);
+  });
+
+  it("sem os números do banco, é o vizinho visível de sempre", () => {
+    expect(posicaoDeBaixoNaEtapa(card("a", 1000), card("b", 2000), undefined)).toBe(2000);
+    expect(posicaoDeBaixoNaEtapa(card("a", 1000), null, undefined)).toBeNull();
+  });
+
+  it("um posicao_seguinte velho (menor que o de cima) é ignorado", () => {
+    expect(posicaoDeBaixoNaEtapa(comVizinho("a", 5000, 4000), card("b", 6000), 1000)).toBe(6000);
+  });
+});
+
+describe("posicaoNoFimDaEtapaPaginada", () => {
+  it("⭐ depois do último da etapa INTEIRA, não do último carregado", () => {
+    expect(posicaoNoFimDaEtapaPaginada(120_000, [card("a", 1000), card("b", 2000)], ARRASTADO)).toBe(
+      121_000,
+    );
+  });
+
+  it("um card recém-solto depois do último conhecido também conta", () => {
+    expect(posicaoNoFimDaEtapaPaginada(2000, [card("a", 9000)], ARRASTADO)).toBe(10_000);
+  });
+
+  it("etapa vazia: a posição inicial", () => {
+    expect(posicaoNoFimDaEtapaPaginada(null, [], ARRASTADO)).toBe(midpoint(null, null));
   });
 });

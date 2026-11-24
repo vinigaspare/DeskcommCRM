@@ -1,4 +1,9 @@
 import type { Lead } from "@/lib/types/leads";
+import type {
+  ColunaDoQuadro,
+  OpcoesDoQuadro,
+  ResumoDoFunilNoBanco,
+} from "@/lib/kanban/quadro-por-etapa";
 
 export interface PipelineVocabulary {
   lead?: string;
@@ -45,5 +50,23 @@ export interface Stage {
 export interface BoardData {
   pipeline: Pipeline;
   stages: Stage[];
+  /**
+   * Os negócios CARREGADOS, já filtrados pelo banco: a página de cada coluna
+   * (mais o que o "Carregar mais" trouxe). NÃO é o funil inteiro — o total de
+   * cada coluna está em `colunas`.
+   */
   leads: Lead[];
+  /** Por etapa: total com os filtros, soma por moeda e quantos já vieram. */
+  colunas?: Record<string, ColunaDoQuadro>;
+  /** O resumo do funil inteiro, sem os filtros (`ResumoDoFunil`). */
+  resumo?: ResumoDoFunilNoBanco | null;
+  /** O que a barra oferece: etiquetas e motivos do funil inteiro. */
+  opcoes?: OpcoesDoQuadro | null;
+  /**
+   * O negócio do `?lead=` quando ele não está em `leads` (fora do filtro ou do
+   * recorte): o dossiê abre por ele, e a coluna não o mostra.
+   */
+  lead_pedido?: Lead | null;
+  /** A pergunta que este quadro responde (filtros + visão), para o cache. */
+  assinatura?: string;
 }

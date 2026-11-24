@@ -3051,6 +3051,12 @@ export const DICIONARIO: Traducoes = {
   "Cancelar follow-up": { es: "Cancelar seguimiento" },
   "Carregando...": { es: "Cargando..." },
   "Carregar mais": { es: "Cargar más" },
+  // O quadro do funil por coluna (migration 9976): cada etapa carrega uma
+  // página por vez e diz quantos faltam; o Calendário diz quando corta.
+  "faltam {n}": { es: "faltan {n}" },
+  "Mostrando {n} de {total} negócios. Use os filtros para ver os demais.": {
+    es: "Mostrando {n} de {total} negocios. Usa los filtros para ver los demás.",
+  },
   "Cancelar este retorno?": { es: "¿Cancelar este seguimiento?" },
   "Cancelar este follow-up?": { es: "¿Cancelar este seguimiento?" },
   "O agente não voltará a falar com esta pessoa no horário combinado, e vai saber que você desmarcou.": {

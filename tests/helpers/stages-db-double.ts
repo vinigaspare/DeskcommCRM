@@ -179,6 +179,17 @@ export interface DbOpts {
    */
   maxRows?: number;
   /**
+   * A resposta de uma função do banco (`supabase.rpc`). Devolver `undefined` é
+   * "o dublê não responde por ela" e cai no `{ data: null, error: null }` de
+   * sempre. O quadro do funil (`fn_quadro_do_funil`, migration 9976) é a
+   * primeira rota deste dublê que lê os negócios por uma função.
+   */
+  rpc?: (
+    nome: string,
+    args: Record<string, unknown>,
+    tabelas: Registro["tabelas"],
+  ) => { data: unknown; error: { message: string } | null } | undefined;
+  /**
    * A sessão do cookie (#2995). Ausente = a sessão de sempre (`USER_ID`);
    * `null` = sem sessão, que é o 401 do quadro.
    */
@@ -577,7 +588,12 @@ export function makeDb(opts: DbOpts = {}): Registro {
   // comportamento ("o arquivamento não é desfeito por causa do rastro").
   const rpc = async (nome: string, args: unknown) => {
     registro.rpcs.push({ nome, args });
-    return { data: null, error: null };
+    return (
+      opts.rpc?.(nome, (args ?? {}) as Record<string, unknown>, registro.tabelas) ?? {
+        data: null,
+        error: null,
+      }
+    );
   };
 
   // A sessão do cookie (#2995): `getUser()` é a primeira coisa que a rota do

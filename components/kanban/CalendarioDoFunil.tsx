@@ -46,6 +46,13 @@ interface Props {
   stages: Stage[];
   /** Os negócios já filtrados pela barra da página, mesma entrada do quadro. */
   leads: Lead[];
+  /**
+   * Quantos negócios o filtro alcança no funil inteiro. O Calendário recebe no
+   * máximo `TETO_DO_CALENDARIO` (o funil pode ter dezenas de milhares); quando
+   * o filtro alcança mais que isso, a tela DIZ, em vez de cortar calada como o
+   * PostgREST cortava em 1.000.
+   */
+  totalNoFiltro?: number;
 }
 
 /**
@@ -85,7 +92,13 @@ interface Props {
  * tela e reprova sem ser defeito. Renomear o apelido local fecha o falso
  * positivo e não esconde nada de quem lê o código.
  */
-export function CalendarioDoFunil({ pipelineId, pipeline: funil, stages, leads }: Props) {
+export function CalendarioDoFunil({
+  pipelineId,
+  pipeline: funil,
+  stages,
+  leads,
+  totalNoFiltro,
+}: Props) {
   const t = useT();
   const tag = useTagDeIdioma();
   const { data: members } = useAssignableMembers(true);
@@ -352,6 +365,14 @@ export function CalendarioDoFunil({ pipelineId, pipeline: funil, stages, leads }
           })}
         </div>
       </div>
+
+      {totalNoFiltro !== undefined && totalNoFiltro > leads.length && (
+        <p className="text-sm text-muted-foreground" data-testid="calendario-cortado">
+          {t("Mostrando {n} de {total} negócios. Use os filtros para ver os demais.")
+            .replace("{n}", leads.length.toLocaleString("pt-BR"))
+            .replace("{total}", totalNoFiltro.toLocaleString("pt-BR"))}
+        </p>
+      )}
 
       {leads.length > 0 && !noPeriodo && (
         <p className="text-sm text-muted-foreground">

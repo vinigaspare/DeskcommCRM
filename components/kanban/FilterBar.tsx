@@ -29,6 +29,7 @@ import { useAssignableMembers } from "@/hooks/inbox/useAssignableMembers";
 import { useAssignableAgents } from "@/hooks/kanban/useAssignableAgents";
 import type { Lead, OwnerKind } from "@/lib/types/leads";
 import { marcadoresDoCard } from "@/lib/kanban/marcadores-do-card";
+import type { OpcoesDoQuadro } from "@/lib/kanban/quadro-por-etapa";
 import { OwnerBadge } from "./OwnerBadge";
 import {
   agentOwnerFilter,
@@ -67,6 +68,13 @@ interface FilterBarProps {
   filters: LeadFilters;
   onChange: (next: LeadFilters) => void;
   leads: Lead[];
+  /**
+   * O que o funil INTEIRO tem para oferecer (etiquetas das três caixas e motivos
+   * de perda), contado no banco sem os filtros. O quadro pagina por coluna e
+   * chega já filtrado: tirar as opções de `leads` mostraria só as da página — e,
+   * com uma etiqueta escolhida, só ela. Sem `opcoes`, as opções saem de `leads`.
+   */
+  opcoes?: OpcoesDoQuadro | null;
   /**
    * O `settings` do funil do quadro (issue #1537) — é dele que sai a categoria
    * de cada motivo, que não é coluna do lead nem está no card. Sem isto o filtro
@@ -149,7 +157,7 @@ function filtrosLigados(f: LeadFilters): number {
  * são filhos diretos da faixa da página, ao lado do seletor de funil e das
  * visões do quadro.
  */
-export function FilterBar({ filters, onChange, leads, settings, resumo }: FilterBarProps) {
+export function FilterBar({ filters, onChange, leads, opcoes, settings, resumo }: FilterBarProps) {
   const t = useT();
   const user = useUser();
   const { data: members } = useAssignableMembers(true);
@@ -181,14 +189,16 @@ export function FilterBar({ filters, onChange, leads, settings, resumo }: Filter
    * lib/kanban/marcadores-do-card.ts. Antes eram só `l.tags`, a caixa do
    * negócio: o marcador escrito no CONTATO não aparecia aqui nem casava lá.
    *
-   * A varredura alcança o funil inteiro: a rota do quadro devolve todos os
-   * cards de uma vez, sem paginar.
+   * Com o quadro por coluna, quem oferece é o banco (`opcoes`: as três caixas,
+   * sobre o funil inteiro e sem os filtros). Sem `opcoes`, a varredura é a dos
+   * negócios recebidos, como sempre foi.
    */
   const tagOptions = useMemo(() => {
+    if (opcoes) return opcoes.etiquetas;
     const set = new Set<string>();
     for (const l of leads) for (const t of marcadoresDoCard(l)) set.add(t);
     return Array.from(set).sort();
-  }, [leads]);
+  }, [leads, opcoes]);
 
   const filteredAgentId = parseAgentOwnerFilter(filters.owner);
 
@@ -276,10 +286,11 @@ export function FilterBar({ filters, onChange, leads, settings, resumo }: Filter
    * defeito que o filtro de marcador já teve.
    */
   const motivosPerdidos = useMemo(() => {
+    if (opcoes) return opcoes.motivos;
     const set = new Set<string>();
     for (const l of leads) if (l.status === "lost" && l.lost_reason) set.add(l.lost_reason);
     return Array.from(set).sort((a, b) => a.localeCompare(b, "pt-BR"));
-  }, [leads]);
+  }, [leads, opcoes]);
   const categoriasPerdidas = useMemo(() => {
     const set = new Set<string>();
     for (const motivo of motivosPerdidos) {

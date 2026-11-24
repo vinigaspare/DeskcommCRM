@@ -8,6 +8,7 @@ import type { Stage } from "@/lib/kanban/types";
 import { buildCardInput } from "@/lib/kanban/card-state";
 import { intervaloDaColuna } from "@/lib/kanban/selecao";
 import { formatSomaPorMoeda, formatValorDoNegocio, MOEDA_PADRAO, somaPorMoeda } from "@/lib/money";
+import { totaisDaColuna, type ColunaDoQuadro } from "@/lib/kanban/quadro-por-etapa";
 import { Plus } from "@/lib/ui/icons";
 import { KanbanCard, type GestoDeSelecao } from "./KanbanCard";
 
@@ -47,6 +48,16 @@ interface StageColumnProps {
    * do funil não tem o diálogo).
    */
   onAdicionar?: (stageId: string) => void;
+  /**
+   * O resumo da coluna contado no BANCO sobre a etapa inteira, com os filtros
+   * (migration 9976). O quadro vem por página: `leads` são os cards carregados,
+   * e o total, a soma e o ponderado do cabeçalho saem daqui. Sem `coluna`, a
+   * conta é a dos `leads`, como era.
+   */
+  coluna?: ColunaDoQuadro;
+  /** "Carregar mais": a próxima página só desta etapa. */
+  onCarregarMais?: (stageId: string) => void;
+  carregandoMais?: boolean;
 }
 
 /** As cores de etapa sem cor cadastrada, pela posição no funil. Tokens da régua. */
@@ -74,6 +85,9 @@ export function StageColumn({
   podeRenomear = false,
   onRenomear,
   onAdicionar,
+  coluna,
+  onCarregarMais,
+  carregandoMais = false,
 }: StageColumnProps) {
   const t = useT();
   // O TOTAL É POR MOEDA (#1531). Antes ele somava todos os `value_cents` e
@@ -86,8 +100,13 @@ export function StageColumn({
   //
   // `currency` NULL conta como `MOEDA_PADRAO`, porque é o que o card mostra
   // (`KanbanCard`): o total não pode discordar do card que está logo abaixo.
+  //
+  // Com o quadro por coluna, as somas vêm do BANCO (`coluna`), sobre a etapa
+  // inteira: somar os cards carregados daria o total de 50 numa coluna de 5 mil.
+  // A régua é a mesma (moeda nula é a padrão, valor nulo não soma).
   const moedaDoLead = (l: Lead) => l.currency ?? MOEDA_PADRAO;
-  const totais = somaPorMoeda(leads, (l) => l.value_cents, moedaDoLead);
+  const doBanco = coluna ? totaisDaColuna(coluna) : null;
+  const totais = doBanco?.totais ?? somaPorMoeda(leads, (l) => l.value_cents, moedaDoLead);
   // A ordem: primeiro a moeda com MAIS NEGÓCIOS COM VALOR na coluna (empate em
   // ordem alfabética), depois as demais em ordem alfabética. Conta negócios, não
   // soma valores — "mais valor" compararia centavos de moedas diferentes, o
@@ -102,7 +121,8 @@ export function StageColumn({
   // em `ActiveOrg`, e daí page → `PipelinePageClient` → `KanbanBoard` → uma prop
   // aqui que substitui `primeira`.
   const primeira = [
-    ...somaPorMoeda(leads, (l) => (l.value_cents == null ? null : 1), moedaDoLead),
+    ...(doBanco?.comValor ??
+      somaPorMoeda(leads, (l) => (l.value_cents == null ? null : 1), moedaDoLead)),
   ].sort(([ma, na], [mb, nb]) => nb - na || ma.localeCompare(mb))[0]?.[0];
   // A faixa aparece quando alguma moeda soma mais de zero — o `total > 0` de
   // antes, por moeda. Coluna sem valor nenhum não mostra "R$ 0,00".
@@ -117,16 +137,25 @@ export function StageColumn({
   // Também por moeda, com a mesma função de moeda e a mesma `primeira` do total:
   // mesmas moedas, na mesma ordem. Arredonda por negócio, como antes.
   const probDaColuna = stage.is_won ? 100 : stage.is_lost ? 0 : (stage.win_probability ?? null);
+  // Do banco, o ponderado usa a chance da etapa no momento da leitura — a
+  // mesma régua (ganho 100, perda 0, a calibrada, ou nada).
   const ponderados =
     probDaColuna === null
       ? null
-      : somaPorMoeda(
-          leads,
-          (l) => (l.value_cents == null ? null : Math.round((l.value_cents * probDaColuna) / 100)),
-          moedaDoLead,
-        );
+      : doBanco
+        ? (doBanco.ponderados ?? new Map<string, number>())
+        : somaPorMoeda(
+            leads,
+            (l) =>
+              l.value_cents == null ? null : Math.round((l.value_cents * probDaColuna) / 100),
+            moedaDoLead,
+          );
 
   const idsVisiveis = leads.map((l) => l.id);
+  // O número da coluna é o da etapa INTEIRA com os filtros; os cards na tela
+  // podem ser menos (a página). A seleção conta sobre o que está na tela.
+  const total = coluna?.total ?? leads.length;
+  const faltam = Math.max(total - leads.length, 0);
   const selecionadosAqui = idsVisiveis.filter((id) => selectedLeadIds?.has(id)).length;
   const todosSelecionados = idsVisiveis.length > 0 && selecionadosAqui === idsVisiveis.length;
 
@@ -173,7 +202,7 @@ export function StageColumn({
   // centavos de verdade eles aparecem, porque arredondar um total mente.
   const formatarTotal = (cents: number, moeda: string) =>
     formatValorDoNegocio(cents, moeda, { semCentavos: cents % 100 === 0 });
-  const quantosTexto = `${leads.length} ${leads.length === 1 ? t("negócio") : t("negócios")}`;
+  const quantosTexto = `${total} ${total === 1 ? t("negócio") : t("negócios")}`;
 
   return (
     <div
@@ -251,7 +280,7 @@ export function StageColumn({
                   : "group-focus-within/etapa:mr-6 group-hover/etapa:mr-6 pointer-coarse:mr-6",
               )}
             >
-              {selecionadosAqui > 0 ? `${selecionadosAqui}/${leads.length}` : leads.length}
+              {selecionadosAqui > 0 ? `${selecionadosAqui}/${leads.length}` : total}
             </span>
             {/* "Selecionar a etapa inteira" é o gesto que faz a ação em lote valer a
             pena: sem ele, mover trinta cards deixa de ser trinta arrastes e vira
@@ -359,6 +388,26 @@ export function StageColumn({
           </div>
         )}
       </Droppable>
+      {coluna && onCarregarMais && faltam > 0 && (
+        // "CARREGAR MAIS": a próxima página só desta etapa, com os mesmos
+        // filtros. Fora do `Droppable`, como o "Adicionar": não é destino de
+        // arraste nem card. Diz quantos faltam, para a coluna nunca parecer
+        // inteira quando não está.
+        <div className="pt-0 sm:p-2 sm:pt-0">
+          <button
+            type="button"
+            onClick={() => onCarregarMais(stage.id)}
+            disabled={carregandoMais}
+            aria-label={`${t("Carregar mais")} ${stage.name}`}
+            data-testid={`carregar-mais-${stage.id}`}
+            className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl text-sm font-medium text-text-muted transition-colors hover:bg-surface hover:text-text focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden disabled:cursor-wait disabled:opacity-60 lg:min-h-9"
+          >
+            {carregandoMais
+              ? t("Carregando…")
+              : `${t("Carregar mais")} · ${t("faltam {n}").replace("{n}", faltam.toLocaleString("pt-BR"))}`}
+          </button>
+        </div>
+      )}
       {onAdicionar && (
         // Fora do `Droppable`: o botão não é destino de arraste nem conta como
         // card. Fica no pé da coluna, que tem a altura da mais comprida.
