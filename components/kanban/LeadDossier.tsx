@@ -168,6 +168,11 @@ export function LeadDossier({
   // que a rota de decisão exige (`requireRole("agent")`). Abaixo disso a fila
   // ainda aparece — ler o que a IA leu é informação —, mas sem os botões.
   const podeConfirmarDoDocumento = podeEditarTarefas;
+  // Gravar os campos do CONTATO pelo card é o `PATCH /api/v1/contacts/[id]`:
+  // `agent`+ e barrado no suporte só-leitura (`requireSupportWrite`) — a mesma
+  // régua do botão "Editar" da ficha do contato.
+  const podeEditarCamposDoContato =
+    podeEditarTarefas && user.support?.access_mode !== "support_readonly";
 
   /**
    * As props da linha do tempo, montadas UMA vez e usadas nos dois estados da
@@ -297,6 +302,7 @@ export function LeadDossier({
             contactId={lead.contact_id}
             pipelineId={pipelineId}
             leadId={lead.id}
+            podeEditarCampos={podeEditarCamposDoContato}
           />
         </SecaoDoDossie>
 

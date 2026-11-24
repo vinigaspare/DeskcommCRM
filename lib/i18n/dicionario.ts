@@ -15530,6 +15530,14 @@ export const DICIONARIO: Traducoes = {
   "Links salvos.": { es: "Enlaces guardados." },
   "Endereço inválido.": { es: "Dirección inválida." },
   "Salvar links": { es: "Guardar enlaces" },
+  // Os campos do CONTATO dentro do card do negócio (`CamposDoContatoNoNegocio`).
+  "Campos do contato": { es: "Campos del contacto" },
+  "Esconder campos vazios": { es: "Ocultar campos vacíos" },
+  "Mostrar campos vazios ({n})": { es: "Mostrar campos vacíos ({n})" },
+  "Ficam na ficha do contato e valem para todos os negócios dele.": { es: "Quedan en la ficha del contacto y valen para todos sus negocios." },
+  "Nenhum campo do contato preenchido.": { es: "Ningún campo del contacto completado." },
+  "Campos do contato salvos.": { es: "Campos del contacto guardados." },
+  "Salvar campos do contato": { es: "Guardar campos del contacto" },
   // Rótulos dos tipos de link (`lib/leads/links-de-contato.ts`) — lidos por
   // lookup dinâmico, que o teste de cobertura não enxerga. As marcas
   // (Instagram, Facebook…) não mudam de idioma e ficam de fora.
