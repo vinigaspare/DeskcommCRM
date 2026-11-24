@@ -160,6 +160,9 @@ function planoDaContagem(userId: string): { texto: string; execucaoMs: number } 
 }
 
 describe("9975 — escopo do negócio avaliado uma vez, não por linha", () => {
+  // O lado da FUNÇÃO é a régua antiga, por linha: seis pessoas × 4.009 negócios
+  // custam dezenas de segundos numa máquina ocupada. O teto é do caso, não do
+  // produto (o custo do produto é o que os casos de plano e de tempo medem).
   it("⭐ a policy e a fn_can_view_lead concordam pessoa por pessoa", () => {
     for (const usuario of [AGENTE, OBSERVADOR, GERENTE, DONO, FORASTEIRO, PLATAFORMA]) {
       expect([usuario, visiveisPelaPolicy(usuario)]).toEqual([
@@ -167,7 +170,7 @@ describe("9975 — escopo do negócio avaliado uma vez, não por linha", () => {
         visiveisPelaFuncao(usuario),
       ]);
     }
-  });
+  }, 180_000);
 
   it("pina a escada em números (agente, papéis de leitura, forasteiro, plataforma)", () => {
     // Funil grande (padrão own_and_unassigned): 2.000 do agente (pares que não são
