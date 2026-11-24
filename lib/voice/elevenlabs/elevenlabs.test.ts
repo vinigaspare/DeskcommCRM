@@ -38,6 +38,16 @@ describe("cliente da ElevenLabs", () => {
     });
   });
 
+  it("leva o nome da pessoa e a empresa como palavras-chave da transcrição (ligação de 24/11/2026)", async () => {
+    const f = vi.fn(async () => resposta({ success: true, conversation_id: "conv_1" }));
+    await pedirLigacao(
+      "chave",
+      { agenteId: "a", numeroId: "n", destino: "5554999990000", prompt: "missão", variaveis: {}, palavrasChave: ["Vinicius", "Empresa Beta"] },
+      f as never,
+    );
+    expect(corpoDe(f).conversation_initiation_client_data.conversation_config_override.asr).toEqual({ keywords: ["Vinicius", "Empresa Beta"] });
+  });
+
   it("ligação que a ElevenLabs não iniciou lança", async () => {
     const f = vi.fn(async () => resposta({ success: false, message: "x" }));
     await expect(
@@ -96,6 +106,17 @@ describe("agente da ElevenLabs", () => {
     expect(cfg.conversation_config.conversation).toEqual({ max_duration_seconds: 900 });
     expect(cfg.platform_settings.overrides.conversation_config_override.agent.prompt.prompt).toBe(true);
     expect(cfg.platform_settings.data_collection.resultado.enum).toContain("pediu_humano");
+  });
+
+  it("usa a transcrição ao vivo nova, transcreve de novo a fala perdida e aceita palavras-chave por ligação", () => {
+    const cfg = configuracaoDoAgente({ nome: "Voz", systemPrompt: "Você é..." });
+    expect(cfg.conversation_config.asr.provider).toBe("scribe_v3_live");
+    expect(cfg.conversation_config.turn.retranscribe_on_turn_timeout).toBe(true);
+    expect(cfg.conversation_config.turn).toMatchObject({ turn_eagerness: "eager", speculative_turn: true });
+    expect(cfg.conversation_config.agent.prompt).toMatchObject({ reasoning_effort: "none", thinking_budget: 0 });
+    expect(cfg.platform_settings.overrides.conversation_config_override.asr.keywords).toBe(true);
+    expect(cfg.platform_settings.data_collection.resultado.description).toContain("numero_errado\" só quando");
+    expect(cfg.platform_settings.data_collection.resultado.description).toContain("pediu_humano: quer marcar um horário");
   });
 
   it("o prompt da ligação leva a missão no jeito de falar da ElevenLabs, sem a ferramenta de registro", () => {

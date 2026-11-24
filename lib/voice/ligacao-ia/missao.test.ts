@@ -148,3 +148,26 @@ describe("negócio do CRM como contexto", () => {
     expect(instrucoesDaMissao({ ...base, motivo: "qualificar" }, { fala: "elevenlabs" })).toContain("Assunto no CRM: Pediu informação sobre implante.");
   });
 });
+
+describe("confirmar com quem a IA fala (ligação de 24/11/2026)", () => {
+  const base = { empresa: "Empresa Beta", negocio: null, etapa: null, horarioMarcado: null, observacao: null } as const;
+
+  it("confirma o nome antes do motivo e não adota nome que a transcrição inventou", () => {
+    const texto = instrucoesDaMissao({ ...base, motivo: "qualificar", primeiroNome: "Vinicius" }, { fala: "elevenlabs" });
+    expect(texto).toContain("Oi, falo com Vinicius?");
+    expect(texto).toContain("Se ouvir um nome diferente de Vinicius, não chame a pessoa por esse nome");
+    expect(texto).toContain("\"não, sou o Vinicius\"");
+    expect(texto.indexOf("## Com quem você está falando")).toBeLessThan(texto.indexOf("## O que fazer nesta ligação"));
+  });
+
+  it("número errado só depois de confirmar o nome de novo", () => {
+    const texto = instrucoesDaMissao({ ...base, motivo: "validar_numero", primeiroNome: "Vinicius" }, { fala: "elevenlabs" });
+    expect(texto).toContain("depois de você confirmar o nome uma segunda vez");
+    expect(texto).not.toContain("Se disser que não é ela ou que não conhece a pessoa, peça desculpas pelo engano e registre \"numero_errado\"");
+  });
+
+  it("sem nome no contato, pergunta com quem fala", () => {
+    const texto = instrucoesDaMissao({ ...base, motivo: "retomar", primeiroNome: null }, { fala: "tempo_real" });
+    expect(texto).toContain("pergunte com leveza com quem está falando");
+  });
+});

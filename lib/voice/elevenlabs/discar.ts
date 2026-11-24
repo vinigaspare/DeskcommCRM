@@ -68,6 +68,7 @@ export function criarDiscagemPelaElevenLabs(admin: Admin, deps: { agora: () => D
           primeiro_nome: ctx.primeiroNome ?? "",
           motivo: ctx.motivo,
         },
+        palavrasChave: [ctx.primeiroNome, ctx.empresa].filter((p): p is string => Boolean(p && p.trim())),
       },
       deps.fetch,
     );
