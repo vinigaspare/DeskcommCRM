@@ -130,6 +130,15 @@ export function lerArgumentosDoResultado(json: string): ArgumentosDoResultado | 
   }
 }
 
+/**
+ * O que cada resultado quer dizer, para quem tira o resultado da conversa (a
+ * ferramenta da ponte própria e a coleta da ElevenLabs). Na ligação de 24/11/2026
+ * a pessoa aceitou que a recepção ligasse para marcar e a coleta escolheu
+ * "confirmou", que não abre tarefa de retorno.
+ */
+export const SIGNIFICADO_DOS_RESULTADOS =
+  "confirmou: vai comparecer a um horário que já estava marcado (só quando a ligação foi para confirmar esse horário). remarcar: quer trocar um horário que já estava marcado. qualificado: respondeu às perguntas e tem interesse, sem pedir contato da equipe. sem_interesse: não quer seguir. pediu_humano: quer marcar um horário, quer que alguém da equipe ligue ou mande mensagem, ou quer falar com uma pessoa. nao_ligar_mais: pediu para não receber ligação. acordo_fechado: aceitou uma proposta de pagamento. sem_acordo: não aceitou a proposta de pagamento. nps_respondido: respondeu a nota de 0 a 10. numero_confirmado: a pessoa confirmou que o número é dela. numero_errado: o número não é da pessoa. outro: nenhum dos anteriores.";
+
 /** A ferramenta, no formato da sessão em tempo real. */
 export const FERRAMENTA_REGISTRAR_RESULTADO = {
   type: "function" as const,
@@ -143,7 +152,7 @@ export const FERRAMENTA_REGISTRAR_RESULTADO = {
         type: "string",
         enum: [...RESULTADOS_DA_IA],
         description:
-          "confirmou: vai comparecer ao horário marcado. remarcar: quer outro horário. qualificado: respondeu às perguntas e tem interesse. sem_interesse: não quer seguir. pediu_humano: quer falar com uma pessoa da equipe. nao_ligar_mais: pediu para não receber ligação. acordo_fechado: aceitou uma proposta de pagamento. sem_acordo: não aceitou a proposta de pagamento. nps_respondido: respondeu a nota de 0 a 10. numero_confirmado: a pessoa confirmou que o número é dela. numero_errado: o número não é da pessoa. outro: nenhum dos anteriores.",
+          SIGNIFICADO_DOS_RESULTADOS,
       },
       observacao: {
         type: "string",
@@ -182,7 +191,7 @@ const ROTEIRO: Record<MotivoDaLigacao, string> = {
   pesquisa_nps:
     "Você está ligando para ouvir a opinião da pessoa sobre a empresa. Depois de dizer quem é, vá direto à pesquisa. Pergunte, numa frase, de zero a dez, quanto ela recomendaria a empresa a um amigo. Depois pergunte o principal motivo da nota e escute sem discutir. Agradeça e registre \"nps_respondido\" com a nota e o motivo na observação. Se ela não quiser responder, agradeça e registre \"outro\".",
   validar_numero:
-    "Você está ligando só para confirmar se este número é mesmo da pessoa. Cumprimente pelo nome (\"Opa, Fulano, boa tarde, tudo bem?\"). Se ela confirmar que é ela, agradeça numa frase curta, diga que alguém da equipe entra em contato e registre \"numero_confirmado\". Se disser que não é ela ou que não conhece a pessoa, peça desculpas pelo engano e registre \"numero_errado\". Não ofereça nada nem faça perguntas além disso: a ligação dura poucos segundos.",
+    "Você está ligando só para confirmar se este número é mesmo da pessoa. Cumprimente pelo nome (\"Opa, Fulano, boa tarde, tudo bem?\"). Se ela confirmar que é ela, agradeça numa frase curta, diga que alguém da equipe entra em contato e registre \"numero_confirmado\". Só registre \"numero_errado\" quando ela disser com clareza, depois de você confirmar o nome uma segunda vez, que não é a pessoa e que não a conhece; aí peça desculpas pelo engano. Na dúvida, registre \"outro\" e explique na observação. Não ofereça nada nem faça perguntas além disso: a ligação dura poucos segundos.",
   qualificar:
     "Você está ligando para entender a necessidade da pessoa. Faça no máximo três perguntas curtas, uma de cada vez: o que ela procura, para quando e se é ela quem decide. Só registre \"qualificado\" se ela respondeu de verdade pelo menos o que procura e mostrou interesse; ponha as respostas na observação. Se ela não respondeu ou as respostas não fizeram sentido, registre \"outro\" e explique na observação.",
 };
@@ -229,12 +238,36 @@ const FALA_HUMANA = [
   "Nunca anuncie o que vai fazer no sistema (\"vou registrar\", \"vou encerrar a ligação\").",
   "",
   "## Começo e fim da ligação",
-  "Espere quem atendeu falar primeiro. Se for a pessoa, cumprimente de um jeito leve e diga em uma frase quem é e por que está ligando.",
+  "Espere quem atendeu falar primeiro. Se for uma pessoa, cumprimente de um jeito leve e confirme pelo nome se é quem você procura. Depois do sim, diga em uma frase quem é e por que está ligando.",
   "Se for o assistente automático do celular pedindo nome e motivo, responda numa frase só com quem é, a empresa e o motivo, e fique em silêncio até a pessoa atender.",
-  "Se ouvir \"aguarde\" ou \"permaneça na linha\", fique calado só até alguém voltar a falar. Quando a pessoa disser \"alô\", mesmo que na mesma fala do aviso do celular, é ela: cumprimente pelo nome e diga o motivo em uma frase. Nunca deixe um \"alô\" sem resposta.",
+  "Se ouvir \"aguarde\" ou \"permaneça na linha\", fique calado só até alguém voltar a falar. Quando a pessoa disser \"alô\", mesmo que na mesma fala do aviso do celular, responda na hora e confirme pelo nome se é quem você procura. Nunca deixe um \"alô\" sem resposta.",
   "Caixa postal, gravação ou \"a pessoa não está disponível\": não deixe recado e encerre na hora.",
   "Despeça-se uma vez só, de um jeito caloroso e curto, e logo depois encerre a ligação, sem esperar resposta.",
 ];
+
+/**
+ * Confirmar com quem a IA fala. Saiu da ligação de 24/11/2026: a transcrição ao
+ * vivo inventou o nome "Claudio" e trocou "Não, eu sou o Vinícius" por "não sou
+ * o Vinicius". A IA passou a chamar a pessoa de Claudio e registrou número
+ * errado, o que pausa o contato por um ano.
+ */
+export function confirmarQuemAtendeu(primeiroNome: string | null): string[] {
+  if (!primeiroNome) {
+    return [
+      "## Com quem você está falando",
+      "Você não sabe o nome da pessoa. Antes de dizer o motivo, pergunte com leveza com quem está falando.",
+      "O que você ouve passa por uma transcrição automática que às vezes erra nomes e troca palavras. Se a resposta parecer estranha, peça para repetir.",
+    ];
+  }
+  const n = primeiroNome;
+  return [
+    "## Com quem você está falando",
+    `Antes de dizer o motivo, confirme que está falando com ${n}, de um jeito leve: \"Oi, falo com ${n}?\". Siga o roteiro só depois do sim.`,
+    `O que você ouve passa por uma transcrição automática que às vezes erra nomes e troca palavras. Se ouvir um nome diferente de ${n}, não chame a pessoa por esse nome nem conclua que é outra pessoa: pergunte de novo se fala com ${n}.`,
+    `Uma resposta que mistura não e sim (\"não, sou eu\", \"não, sou o ${n}\", \"sou a ${n}\") quer dizer que é a pessoa. Na dúvida, pergunte uma vez só: \"Só pra confirmar, é ${n}?\".`,
+    `Só conclua que não é a pessoa quando, depois dessa confirmação, ela disser com clareza que não é ${n}. Aí peça desculpas e encerre.`,
+  ];
+}
 
 /**
  * O texto que vai depois do prompt do agente. Escrito para ser lido por um
@@ -267,11 +300,13 @@ export function instrucoesDaMissao(ctx: ContextoDaMissao, opcoes: { fala?: "temp
     "",
     ...(elevenlabs ? FALA_HUMANA : AO_TELEFONE),
     "",
+    ...confirmarQuemAtendeu(ctx.primeiroNome),
+    "",
     "## O que fazer nesta ligação",
     ROTEIRO[ctx.motivo],
     "Se a pessoa pedir para falar com alguém da equipe, diga que uma pessoa vai ligar de volta e registre \"pediu_humano\".",
     "Se a pessoa disser que não quer receber ligação, peça desculpas, diga que não vai mais ligar e registre \"nao_ligar_mais\".",
-    "Se não for a pessoa certa, peça desculpas, registre \"outro\" com essa observação e encerre.",
+    "Se, depois de confirmar o nome, não for a pessoa certa, peça desculpas, registre \"outro\" com essa observação e encerre.",
     elevenlabs
       ? "O resultado é anotado a partir da conversa, depois que ela acaba: não fale sobre isso. Seja breve: a ligação deve durar poucos minutos."
       : `Antes de se despedir, chame "${REGISTRAR_RESULTADO_TOOL_NAME}" uma vez. Seja breve: a ligação deve durar poucos minutos.`,

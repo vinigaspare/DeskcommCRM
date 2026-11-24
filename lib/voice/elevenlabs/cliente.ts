@@ -153,7 +153,15 @@ export async function salvarNumero(chave: string, numeroId: string | null, ramal
 /** Pede a ligação. Devolve o id da conversa, que é por onde ela é acompanhada. */
 export async function pedirLigacao(
   chave: string,
-  pedido: { agenteId: string; numeroId: string; destino: string; prompt: string; variaveis: Record<string, string> },
+  pedido: {
+    agenteId: string;
+    numeroId: string;
+    destino: string;
+    prompt: string;
+    variaveis: Record<string, string>;
+    /** Palavras que a transcrição ao vivo deve esperar ouvir (o nome da pessoa, a empresa). */
+    palavrasChave?: readonly string[];
+  },
   f: Fetch = fetch,
 ): Promise<{ conversaId: string }> {
   const digitos = pedido.destino.replace(/\D/g, "");
@@ -168,7 +176,10 @@ export async function pedirLigacao(
         agent_phone_number_id: pedido.numeroId,
         to_number: `+${digitos}`,
         conversation_initiation_client_data: {
-          conversation_config_override: { agent: { prompt: { prompt: pedido.prompt } } },
+          conversation_config_override: {
+            agent: { prompt: { prompt: pedido.prompt } },
+            ...(pedido.palavrasChave?.length ? { asr: { keywords: [...pedido.palavrasChave] } } : {}),
+          },
           dynamic_variables: pedido.variaveis,
         },
       }),
