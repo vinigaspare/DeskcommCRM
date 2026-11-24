@@ -62,3 +62,34 @@ export function resumoDoFunil(
     parados: abertos.filter((n) => estaParado(n, agora)).length,
   };
 }
+
+/**
+ * O MESMO resumo, a partir das contagens que o banco fez sobre o funil inteiro
+ * (`fn_quadro_do_funil`, migration 9976). O quadro deixou de carregar o funil
+ * todo (pagina por coluna), então contar sobre os negócios carregados mentiria;
+ * a régua de "acúmulo na primeira etapa" é a de `resumoDoFunil`, aplicada às
+ * contagens.
+ */
+export function resumoDoFunilDasContagens(
+  contagens: {
+    abertos: number;
+    sem_valor: number;
+    parados: number;
+    abertos_por_etapa: Record<string, number>;
+  },
+  etapas: readonly EtapaDoResumo[],
+): ResumoDoFunil {
+  const primeira = [...etapas]
+    .filter((e) => !e.is_won && !e.is_lost)
+    .sort((a, b) => a.position - b.position)[0];
+  const naPrimeira = primeira ? (contagens.abertos_por_etapa[primeira.id] ?? 0) : 0;
+  return {
+    abertos: contagens.abertos,
+    acumuloNaPrimeira:
+      primeira && contagens.abertos > 0 && naPrimeira * 2 > contagens.abertos
+        ? { etapa: primeira.name, total: naPrimeira }
+        : null,
+    semValor: contagens.sem_valor,
+    parados: contagens.parados,
+  };
+}

@@ -1,23 +1,41 @@
 "use client";
 
 /**
- * NAUTILUS: o resumo em cima do quadro do funil (Etapa 7). Contas sobre os
- * negócios que o quadro já carregou (`lib/nautilus/funil.ts`): acúmulo na
- * primeira etapa, sem valor e parados. Só aparece com a interface nova.
+ * NAUTILUS: o resumo em cima do quadro do funil (Etapa 7): acúmulo na
+ * primeira etapa, sem valor e parados (`lib/nautilus/funil.ts`). As contas são
+ * do funil inteiro, feitas no banco (o quadro pagina por coluna). Só aparece
+ * com a interface nova.
  */
 import { useMemo } from "react";
 
 import { useT } from "@/hooks/i18n/useT";
 import type { Stage } from "@/lib/kanban/types";
 import { DIAS_PARA_PARADO } from "@/lib/nautilus/inicio";
-import { resumoDoFunil } from "@/lib/nautilus/funil";
+import { resumoDoFunil, resumoDoFunilDasContagens } from "@/lib/nautilus/funil";
+import type { ResumoDoFunilNoBanco } from "@/lib/kanban/quadro-por-etapa";
 import type { Lead } from "@/lib/types/leads";
 import { ChartLineUp, Warning } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 
-export function ResumoDoFunil({ stages, leads }: { stages: Stage[]; leads: Lead[] }) {
+export function ResumoDoFunil({
+  stages,
+  leads,
+  resumo,
+}: {
+  stages: Stage[];
+  leads: Lead[];
+  /**
+   * As contagens do funil INTEIRO, feitas no banco. O quadro pagina por coluna,
+   * então `leads` é só o que veio; com `resumo`, é ele que manda.
+   */
+  resumo?: ResumoDoFunilNoBanco | null;
+}) {
   const t = useT();
-  const r = useMemo(() => resumoDoFunil(leads, stages, new Date()), [leads, stages]);
+  const r = useMemo(
+    () =>
+      resumo ? resumoDoFunilDasContagens(resumo, stages) : resumoDoFunil(leads, stages, new Date()),
+    [resumo, leads, stages],
+  );
   if (r.abertos === 0) return null;
   const frases: string[] = [];
   if (r.acumuloNaPrimeira) {

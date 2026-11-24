@@ -164,6 +164,14 @@ export interface Lead {
    */
   conversation_tags?: string[];
   /**
+   * Derivado (não é coluna): a `position_in_stage` do próximo negócio da ETAPA
+   * INTEIRA — sem filtro, com qualquer status, inclusive o que a página não
+   * trouxe. O quadro pagina por coluna (migration 9976), então o vizinho de
+   * baixo do arrasto nem sempre está na tela; é este número que impede o card
+   * solto de cair em cima de um card escondido (#2545). `null` = é o último.
+   */
+  posicao_seguinte?: number | null;
+  /**
    * Derivado (não é coluna): as tarefas EM ABERTO presas a este negócio
    * (`crm_tasks.lead_id`), e quantas delas já passaram do prazo — o selo do
    * card do quadro. Ausente quando não há nenhuma em aberto: o payload do

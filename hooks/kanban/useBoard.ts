@@ -1,11 +1,55 @@
 "use client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { showApiError } from "@/components/feedback/ApiErrorToast";
+import { diaDeHojeLocal } from "@/lib/ai/pacing-knobs";
 import { ehEcoLocal } from "@/lib/kanban/local-echo";
 import { useRealtimeChannel } from "@/hooks/realtime/useRealtimeChannel";
 import { useRefetchDeSeguranca } from "@/hooks/realtime/useRefetchDeSeguranca";
 import { apiClient } from "@/lib/api/client";
+import { filtersToParams, type LeadFilters } from "@/lib/kanban/filters";
+import {
+  assinaturaDoQuadro,
+  juntaPaginaDaEtapa,
+  limitesDasColunas,
+} from "@/lib/kanban/quadro-por-etapa";
 import type { BoardData } from "@/lib/kanban/types";
+
+/** O que a tela pergunta ao quadro: os filtros da barra e a visão. */
+interface PedidoDoQuadro {
+  filtros: LeadFilters;
+  visao: "quadro" | "calendario";
+}
+
+/**
+ * A URL do quadro. Os filtros vão na forma da URL do funil (`filtersToParams`),
+ * que é a que a rota lê. O "hoje" só vai quando "Só atrasados" pede: é a única
+ * regra que depende do dia de quem olha (#2935).
+ */
+function urlDoQuadro(
+  pipelineId: string,
+  pedido: PedidoDoQuadro,
+  extra: {
+    lead?: string | null;
+    etapa?: string;
+    offset?: number;
+    limites?: Record<string, number>;
+  },
+): string {
+  const p = new URLSearchParams(filtersToParams(pedido.filtros));
+  if (pedido.filtros.overdueOnly) p.set("hoje", diaDeHojeLocal());
+  if (pedido.visao === "calendario") p.set("visao", "calendario");
+  // `?lead=` faz o recorte de encerrados antigos (#2995) manter o negócio que o
+  // link pediu, para o dossiê dele abrir mesmo com a opção ligada.
+  if (extra.lead) p.set("lead", extra.lead);
+  if (extra.etapa) {
+    p.set("etapa", extra.etapa);
+    p.set("offset", String(extra.offset ?? 0));
+  }
+  for (const [etapa, n] of Object.entries(extra.limites ?? {})) p.append("mais", `${etapa}:${n}`);
+  const qs = p.toString();
+  return `/api/v1/pipelines/${pipelineId}/board${qs ? `?${qs}` : ""}`;
+}
 
 /**
  * Fetch board via API route (NOT direct supabase-js).
@@ -15,13 +59,8 @@ import type { BoardData } from "@/lib/kanban/types";
  * and PostgREST returns PGRST116. Routing through /api/v1/pipelines/[id]/board
  * uses the server-side cookie reader, identical to every other authed query.
  */
-async function fetchBoard(pipelineId: string, leadPedido: string | null): Promise<BoardData> {
-  // `?lead=` faz o recorte de encerrados antigos (#2995) manter o negócio que o
-  // link pediu, para o dossiê dele abrir mesmo com a opção ligada.
-  const qs = leadPedido ? `?lead=${encodeURIComponent(leadPedido)}` : "";
-  const res = await apiClient.get<{ data: BoardData }>(
-    `/api/v1/pipelines/${pipelineId}/board${qs}`,
-  );
+async function fetchBoard(url: string): Promise<BoardData> {
+  const res = await apiClient.get<{ data: BoardData }>(url);
   // apiClient unwraps { data, meta } envelope already in some helpers;
   // ours returns the parsed JSON literally. Handle both shapes safely.
   if (res && typeof res === "object" && "data" in res) {
@@ -81,11 +120,40 @@ export function chaveDoQuadro(pipelineId: string | null) {
 export function useBoard(
   pipelineId: string | null,
   leadPedido: string | null = null,
-  opcoes?: { enabled?: boolean },
+  opcoes?: {
+    enabled?: boolean;
+    /**
+     * Os filtros da barra. Quem filtra é o BANCO, sobre o funil inteiro (o
+     * quadro pagina por coluna): a tela não filtra mais em memória.
+     */
+    filtros?: LeadFilters;
+    /** O Calendário pede um teto único em vez da página por coluna. */
+    visao?: "quadro" | "calendario";
+  },
 ) {
   const qc = useQueryClient();
   const queryKey = chaveDoQuadro(pipelineId);
   const ativo = !!pipelineId && (opcoes?.enabled ?? true);
+
+  /**
+   * A PERGUNTA ATUAL, lida pela busca na hora em que ela sai.
+   *
+   * A chave do cache NÃO leva o filtro, de propósito: `useMoveCard`,
+   * `useUpdateLead`, `useRenameStage`, `useMotivosDePerdaDoFunil` e outros leem e
+   * escrevem a chave EXATA `["board", pipelineId]`, e as páginas da Lista moram
+   * debaixo dela (`useLeadsPaginados`). Então o quadro em cache diz a que
+   * pergunta responde (`assinatura`), e trocar o filtro busca de novo (abaixo).
+   */
+  const visao = opcoes?.visao ?? "quadro";
+  const filtros = opcoes?.filtros;
+  const assinatura = assinaturaDoQuadro(filtros ?? {}, visao);
+  const pedido = useMemo<PedidoDoQuadro>(
+    () => ({ filtros: filtros ?? {}, visao }),
+    // A assinatura é a forma canônica de `filtros` + `visao`: muda quando eles mudam.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [assinatura],
+  );
+  const pedidoRef = useRef(pedido);
 
   /**
    * Cards que acabaram de mudar POR EVENTO REMOTO — o pulso da Wave 3.
@@ -100,7 +168,17 @@ export function useBoard(
 
   const query = useQuery({
     queryKey,
-    queryFn: () => fetchBoard(pipelineId as string, leadPedido),
+    queryFn: () => {
+      const atual = pedidoRef.current;
+      // O refetch (realtime, rede de segurança, foco) mantém o que cada coluna
+      // já carregou — mas só se o cache responde à MESMA pergunta.
+      const emCache = qc.getQueryData<BoardData>(queryKey);
+      const limites =
+        emCache?.assinatura === assinaturaDoQuadro(atual.filtros, atual.visao)
+          ? limitesDasColunas(emCache.colunas)
+          : {};
+      return fetchBoard(urlDoQuadro(pipelineId as string, atual, { lead: leadPedido, limites }));
+    },
     enabled: ativo,
     // Com o staleTime global de 30 s (lib/query/client.ts), um quadro fresco no
     // cache seria entregue sem buscar, e o `?lead=` não chegaria à rota. A chave
@@ -108,6 +186,57 @@ export function useBoard(
     // leem e escrevem a chave exata.
     refetchOnMount: leadPedido ? "always" : true,
   });
+
+  // TROCOU O FILTRO (ou a visão): o quadro em cache responde a outra pergunta.
+  // Busca de novo; enquanto isso a tela segue com o que tinha, em vez de piscar.
+  const refetch = query.refetch;
+  useEffect(() => {
+    pedidoRef.current = pedido;
+    if (!ativo) return;
+    const emCache = qc.getQueryData<BoardData>(queryKey);
+    if (
+      emCache?.assinatura !== undefined &&
+      emCache.assinatura !== assinaturaDoQuadro(pedido.filtros, pedido.visao)
+    ) {
+      void refetch();
+    }
+    // `queryKey` é derivado de `pipelineId`, que entra pelo `ativo`/refetch.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pedido, ativo, qc, refetch]);
+
+  /**
+   * "CARREGAR MAIS" DE UMA COLUNA: a próxima página só daquela etapa, com os
+   * mesmos filtros, juntada ao quadro em cache. A coluna diz o que já veio
+   * (`carregados`), e é esse o `offset`.
+   */
+  const [carregandoEtapas, setCarregandoEtapas] = useState<ReadonlySet<string>>(new Set());
+  const carregarMais = useCallback(
+    async (stageId: string) => {
+      if (!pipelineId) return;
+      const atual = qc.getQueryData<BoardData>(queryKey);
+      const coluna = atual?.colunas?.[stageId];
+      if (!coluna || coluna.carregados >= coluna.total) return;
+      setCarregandoEtapas((s) => new Set(s).add(stageId));
+      try {
+        const pagina = await fetchBoard(
+          urlDoQuadro(pipelineId, pedidoRef.current, { etapa: stageId, offset: coluna.carregados }),
+        );
+        qc.setQueryData<BoardData>(queryKey, (emCache) =>
+          emCache ? juntaPaginaDaEtapa(emCache, pagina, stageId) : emCache,
+        );
+      } catch (err) {
+        showApiError(err);
+      } finally {
+        setCarregandoEtapas((s) => {
+          const proximo = new Set(s);
+          proximo.delete(stageId);
+          return proximo;
+        });
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [qc, pipelineId],
+  );
 
   const onChange = useCallback(
     (payload: unknown) => {
@@ -205,5 +334,5 @@ export function useBoard(
     enabled: ativo,
   });
 
-  return { ...query, pulses, realtimeStatus, seguranca };
+  return { ...query, pulses, realtimeStatus, seguranca, carregarMais, carregandoEtapas };
 }

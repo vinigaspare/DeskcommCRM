@@ -6,6 +6,7 @@ import { ApiError } from "@/lib/api/types";
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 import type { Lead } from "@/lib/types/leads";
 import type { BoardData } from "@/lib/kanban/types";
+import { moveNasColunas } from "@/lib/kanban/quadro-por-etapa";
 
 export interface MoveArgs {
   leadId: string;
@@ -80,6 +81,7 @@ export function useMoveCard(pipelineId: string, opcoes: OpcoesDeMove = {}) {
       await qc.cancelQueries({ queryKey });
       const snapshot = qc.getQueryData<BoardData>(queryKey);
       if (snapshot) {
+        const deEtapa = snapshot.leads.find((l) => l.id === args.leadId)?.stage_id;
         qc.setQueryData<BoardData>(queryKey, {
           ...snapshot,
           leads: snapshot.leads.map((l) =>
@@ -87,6 +89,11 @@ export function useMoveCard(pipelineId: string, opcoes: OpcoesDeMove = {}) {
               ? { ...l, stage_id: args.stageId, position_in_stage: args.positionInStage }
               : l,
           ),
+          // O quadro por coluna: o total das duas colunas anda junto com o card,
+          // antes do refetch do `onSettled` trazer as somas.
+          ...(snapshot.colunas && deEtapa
+            ? { colunas: moveNasColunas(snapshot.colunas, deEtapa, args.stageId) }
+            : {}),
         });
       }
       return { snapshot };

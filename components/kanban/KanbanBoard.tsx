@@ -22,7 +22,13 @@ import { useAssignableMembers } from "@/hooks/inbox/useAssignableMembers";
 import { useAtRiskLeads } from "@/hooks/leads/useAtRiskLeads";
 import { useReactivations } from "@/hooks/leads/useReactivations";
 import { midpoint } from "@/lib/kanban/fractional-indexing";
-import { posicaoNoFimDaEtapa, proximoNaEtapaInteira } from "@/lib/kanban/vizinho-na-etapa";
+import {
+  posicaoDeBaixoNaEtapa,
+  posicaoNoFimDaEtapa,
+  posicaoNoFimDaEtapaPaginada,
+  proximoNaEtapaInteira,
+} from "@/lib/kanban/vizinho-na-etapa";
+import type { ColunaDoQuadro } from "@/lib/kanban/quadro-por-etapa";
 import { decideMotivoDaPerda } from "@/lib/leads/motivo-da-perda";
 import type { Lead } from "@/lib/types/leads";
 import type { BoardData, Pipeline, Stage } from "@/lib/kanban/types";
@@ -61,6 +67,18 @@ interface KanbanBoardProps {
   podeRenomearEtapa?: boolean;
   /** Base E: o "Adicionar" do pé de cada coluna. Quem tem o diálogo é a página. */
   onAdicionarNaEtapa?: (stageId: string) => void;
+  /**
+   * O resumo de cada coluna, contado no banco sobre a etapa INTEIRA com os
+   * filtros (migration 9976): o total, a soma e quantos cards já vieram. Com
+   * ele a coluna diz o total certo e oferece "Carregar mais"; o arrasto e o
+   * "Mover para…" calculam a posição pela etapa inteira, não pela página.
+   */
+  colunas?: Record<string, ColunaDoQuadro>;
+  /** O negócio do `?lead=` que o filtro deixou fora das colunas: o dossiê abre. */
+  leadForaDoQuadro?: Lead | null;
+  /** A próxima página de UMA coluna. */
+  onCarregarMais?: (stageId: string) => void;
+  carregandoEtapas?: ReadonlySet<string>;
 }
 
 /**
@@ -107,6 +125,10 @@ export function KanbanBoard({
   leadInicial,
   podeRenomearEtapa = false,
   onAdicionarNaEtapa,
+  colunas: colunasProp,
+  leadForaDoQuadro,
+  onCarregarMais,
+  carregandoEtapas,
 }: KanbanBoardProps) {
   const t = useT();
   // Base E, celular: a faixa de etapas em cima do quadro. `etapaAVista` é a
@@ -146,9 +168,10 @@ export function KanbanBoard({
   }, []);
   const useExternal = stagesProp !== undefined && leadsProp !== undefined;
   const queryResult = useBoard(useExternal ? null : pipelineId);
-  // O funil INTEIRO, sem o filtro da página: com `leads` vindo de fora esse
-  // `data.leads` é a lista já filtrada, e é do cache `chaveDoQuadro(pipelineId)`
-  // — preenchido pela página sem filtro — que o `after` do arrasto é lido.
+  // O cache `chaveDoQuadro(pipelineId)` é o quadro que a página carregou. Com o
+  // quadro por coluna (`colunas`) ele tem só as páginas, e a posição do arrasto
+  // e do "Mover para…" vem dos números que o banco contou na etapa inteira; sem
+  // `colunas` (quem monta o quadro com a lista inteira), vale o cache.
   const qc = useQueryClient();
   const renameStage = useRenameStage(pipelineId);
   // A RECUSA DE CAMPOS ABRE DIÁLOGO, não toast (issue #1536): o 422 traz em
@@ -221,7 +244,17 @@ export function KanbanBoard({
   const isError = useExternal ? false : queryResult.isError;
   const error = useExternal ? null : queryResult.error;
 
-  const leadDoDossie = dossieId ? (data?.leads.find((l) => l.id === dossieId) ?? null) : null;
+  // O quadro por coluna: de fora (a página) ou do próprio `useBoard`.
+  const colunas = useExternal ? colunasProp : queryResult.data?.colunas;
+  const foraDoQuadro = useExternal ? leadForaDoQuadro : queryResult.data?.lead_pedido;
+  const carregarMais = useExternal ? onCarregarMais : queryResult.carregarMais;
+  const emCarga = useExternal ? carregandoEtapas : queryResult.carregandoEtapas;
+
+  // O dossiê abre também o negócio do link que o filtro deixou fora das colunas.
+  const leadDoDossie = dossieId
+    ? (data?.leads.find((l) => l.id === dossieId) ??
+      (foraDoQuadro?.id === dossieId ? foraDoQuadro : null))
+    : null;
 
   const grouped = useMemo(() => {
     if (!data) return null;
@@ -257,7 +290,9 @@ export function KanbanBoard({
   const moverPara = useCallback(
     (args: MoveArgs) => {
       const etapa = data?.stages.find((s) => s.id === args.stageId);
-      const lead = data?.leads.find((l) => l.id === args.leadId);
+      const lead =
+        data?.leads.find((l) => l.id === args.leadId) ??
+        (foraDoQuadro?.id === args.leadId ? foraDoQuadro : null);
       // O motivo na linha só vale para o card que JÁ está perdido (reordenar na
       // coluna de perda). O reaberto volta a `open` com o `lost_reason` da perda
       // anterior — `fn_crm_lead_close_on_stage` não o limpa —, e reaproveitá-lo
@@ -272,26 +307,29 @@ export function KanbanBoard({
       }
       moveCard.mutate(args);
     },
-    [data, moveCard],
+    [data, moveCard, foraDoQuadro],
   );
 
   // O menu não tem ponto de soltura: o card vai para o fim da etapa INTEIRA
-  // (cache do quadro, sem o filtro da página — #2545).
+  // (#2545), e não para o fim do que a página carregou.
   const aoMoverPelaLista = useCallback(
     (lead: Lead, stageId: string) => {
       const funil =
         qc.getQueryData<BoardData>(chaveDoQuadro(pipelineId))?.leads ?? data?.leads ?? [];
+      const daEtapa = funil.filter((l) => l.stage_id === stageId);
+      // Com o quadro paginado, o fim da etapa inteira vem do banco
+      // (`ultima_posicao`): o último card carregado não é o último da etapa.
+      const coluna = colunas?.[stageId];
       moverPara({
         leadId: lead.id,
         stageId,
-        positionInStage: posicaoNoFimDaEtapa(
-          funil.filter((l) => l.stage_id === stageId),
-          lead.id,
-        ),
+        positionInStage: coluna
+          ? posicaoNoFimDaEtapaPaginada(coluna.ultima_posicao, daEtapa, lead.id)
+          : posicaoNoFimDaEtapa(daEtapa, lead.id),
         expectedUpdatedAt: lead.updated_at,
       });
     },
-    [qc, pipelineId, data, moverPara],
+    [qc, pipelineId, data, moverPara, colunas],
   );
 
   const handleDragEnd = useCallback(
@@ -317,23 +355,34 @@ export function KanbanBoard({
       // coluna visível (a posição nascida do card escondido) e, entre dois
       // visíveis, a média caía em cima do escondido do meio — os dois cards
       // ficavam com a MESMA `position_in_stage` e o arrasto seguinte entre eles
-      // era cancelado em silêncio (issue #2545). O funil sem filtro mora no
-      // cache do quadro, que a página preenche inteiro.
-      const etapaInteira =
-        qc
-          .getQueryData<BoardData>(chaveDoQuadro(pipelineId))
-          ?.leads.filter((l) => l.stage_id === destStageId) ?? null;
-      const after = proximoNaEtapaInteira(
-        before ?? null,
-        destList[destination.index] ?? null,
-        etapaInteira,
-        draggableId,
-      );
+      // era cancelado em silêncio (issue #2545).
+      //
+      // Com o quadro paginado (`colunas`), o cache tem só a página, e quem sabe o
+      // vizinho de verdade é o banco: `posicao_seguinte` de cada card e a
+      // `primeira_posicao` da coluna, contados na etapa inteira (sem filtro).
+      const coluna = colunas?.[destStageId];
+      let abaixo: number | null;
+      if (coluna) {
+        abaixo = posicaoDeBaixoNaEtapa(
+          before ?? null,
+          destList[destination.index] ?? null,
+          coluna.primeira_posicao,
+        );
+      } else {
+        const etapaInteira =
+          qc
+            .getQueryData<BoardData>(chaveDoQuadro(pipelineId))
+            ?.leads.filter((l) => l.stage_id === destStageId) ?? null;
+        abaixo =
+          proximoNaEtapaInteira(
+            before ?? null,
+            destList[destination.index] ?? null,
+            etapaInteira,
+            draggableId,
+          )?.position_in_stage ?? null;
+      }
 
-      const newPosition = midpoint(
-        before?.position_in_stage ?? null,
-        after?.position_in_stage ?? null,
-      );
+      const newPosition = midpoint(before?.position_in_stage ?? null, abaixo);
 
       if (Number.isNaN(newPosition)) {
         // Collision — Wave 8 will handle global rebalance. For now, abort silently.
@@ -347,7 +396,7 @@ export function KanbanBoard({
         expectedUpdatedAt: lead.updated_at,
       });
     },
-    [data, grouped, moverPara, qc, pipelineId],
+    [data, grouped, moverPara, qc, pipelineId, colunas],
   );
 
   if (isLoading) {
@@ -435,7 +484,7 @@ export function KanbanBoard({
                     ativa ? "text-foreground" : "text-muted-foreground",
                   )}
                 >
-                  {grouped.get(stage.id)?.length ?? 0}
+                  {colunas?.[stage.id]?.total ?? grouped.get(stage.id)?.length ?? 0}
                 </span>
               </button>
             );
@@ -481,6 +530,9 @@ export function KanbanBoard({
               podeRenomear={podeRenomearEtapa}
               onRenomear={(nome) => renameStage.mutate({ stageId: stage.id, name: nome })}
               onAdicionar={onAdicionarNaEtapa}
+              coluna={colunas?.[stage.id]}
+              onCarregarMais={carregarMais}
+              carregandoMais={emCarga?.has(stage.id) ?? false}
             />
           ))}
         </div>

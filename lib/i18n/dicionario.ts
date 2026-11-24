@@ -3051,6 +3051,12 @@ export const DICIONARIO: Traducoes = {
   "Cancelar follow-up": { es: "Cancelar seguimiento" },
   "Carregando...": { es: "Cargando..." },
   "Carregar mais": { es: "Cargar más" },
+  // O quadro do funil por coluna (migration 9976): cada etapa carrega uma
+  // página por vez e diz quantos faltam; o Calendário diz quando corta.
+  "faltam {n}": { es: "faltan {n}" },
+  "Mostrando {n} de {total} negócios. Use os filtros para ver os demais.": {
+    es: "Mostrando {n} de {total} negocios. Usa los filtros para ver los demás.",
+  },
   "Cancelar este retorno?": { es: "¿Cancelar este seguimiento?" },
   "Cancelar este follow-up?": { es: "¿Cancelar este seguimiento?" },
   "O agente não voltará a falar com esta pessoa no horário combinado, e vai saber que você desmarcou.": {
@@ -15524,6 +15530,14 @@ export const DICIONARIO: Traducoes = {
   "Links salvos.": { es: "Enlaces guardados." },
   "Endereço inválido.": { es: "Dirección inválida." },
   "Salvar links": { es: "Guardar enlaces" },
+  // Os campos do CONTATO dentro do card do negócio (`CamposDoContatoNoNegocio`).
+  "Campos do contato": { es: "Campos del contacto" },
+  "Esconder campos vazios": { es: "Ocultar campos vacíos" },
+  "Mostrar campos vazios ({n})": { es: "Mostrar campos vacíos ({n})" },
+  "Ficam na ficha do contato e valem para todos os negócios dele.": { es: "Quedan en la ficha del contacto y valen para todos sus negocios." },
+  "Nenhum campo do contato preenchido.": { es: "Ningún campo del contacto completado." },
+  "Campos do contato salvos.": { es: "Campos del contacto guardados." },
+  "Salvar campos do contato": { es: "Guardar campos del contacto" },
   // Rótulos dos tipos de link (`lib/leads/links-de-contato.ts`) — lidos por
   // lookup dinâmico, que o teste de cobertura não enxerga. As marcas
   // (Instagram, Facebook…) não mudam de idioma e ficam de fora.

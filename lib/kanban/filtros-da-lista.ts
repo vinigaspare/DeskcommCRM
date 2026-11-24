@@ -7,7 +7,8 @@ import { AGENT_OWNER_PREFIX, type LeadFilters, marcadoresDoFiltro } from "@/lib/
  *
  * ─── Por que a Lista não reaproveita o `applyFilters` do quadro ─────────────
  *
- * O quadro lê o funil inteiro e filtra em memória. A Lista lê UMA página do
+ * O quadro lia o funil inteiro e filtrava em memória (hoje quem filtra o quadro
+ * é `fn_quadro_do_funil`, migration 9976, com a barra inteira). A Lista lê UMA página do
  * banco (`GET …/pipelines/[id]/leads`), e filtrar a página depois que ela chega
  * mente: com `Responsável: Ana` e 50 negócios na página 1, sobram os 3 da Ana que
  * caíram nela — e os outros 40 dela, nas páginas seguintes, somem. O filtro

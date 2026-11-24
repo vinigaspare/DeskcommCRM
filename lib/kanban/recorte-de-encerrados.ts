@@ -65,9 +65,10 @@ export function diasDeRecorte(
  * Tira do quadro os negócios ENCERRADOS há mais de `dias` dias.
  *
  * Pura de propósito (recebe a lista e o relógio) para a régua poder ser medida
- * sem banco: a rota do quadro lê a lista inteira e filtra em memória, como já
- * faz com o contato pessoal — o quadro não pagina, então nada se perde por
- * filtrar depois de ler.
+ * sem banco. O quadro pagina por coluna desde a migration 9976, e a MESMA régua
+ * roda no banco antes de contar (`fn_quadro_do_funil`, que recebe o corte já
+ * calculado de `diasDeRecorte`); `tests/invariants/quadro-do-funil-por-etapa.test.ts`
+ * compara as duas sobre os mesmos negócios.
  *
  * `dias` nulo (ou fora da faixa) devolve a MESMA lista, cópia à parte: é o
  * "desligado", e é o que mantém o funil de quem não ligou a opção idêntico ao

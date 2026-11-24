@@ -7,12 +7,10 @@
  *
  * ─── Por que uma rota nova, e não a do quadro ───────────────────────────────
  *
- * `GET /api/v1/pipelines/[id]/board` lê o funil INTEIRO de propósito: o quadro
- * precisa de todas as colunas montadas de uma vez, e é ele que alimenta o pulso
- * de realtime e o filtro em memória da barra. Enfiar paginação lá dentro
- * mudaria o contrato de quem já depende dele (o Kanban, o diálogo de negócio
- * duplicado, o seletor de motivos de perda) sem que nenhum desses precisasse
- * disso. Esta rota nasce AO LADO, com o custo da página em vez do funil.
+ * `GET /api/v1/pipelines/[id]/board` monta o QUADRO: todas as colunas, uma
+ * página de cada, com o total de cada etapa (desde a migration 9976 ele pagina
+ * por coluna e filtra no banco). A Lista é outra pergunta, uma linha por
+ * negócio em páginas do funil inteiro, e por isso esta rota nasce AO LADO.
  *
  * ⚠️ O `range` corta o que VOLTA, não o que o banco AVALIA: sem índice na ordem
  * pedida o Postgres ainda passa a regra de visibilidade em todas as linhas do

@@ -1592,6 +1592,8 @@
   "Cancelar follow-up": "Cancel follow-up",
   "Carregando...": "Loading...",
   "Carregar mais": "Load more",
+  "faltam {n}": "{n} left",
+  "Mostrando {n} de {total} negócios. Use os filtros para ver os demais.": "Showing {n} of {total} deals. Use the filters to see the rest.",
   "Cancelar este retorno?": "Cancel this follow-up?",
   "Cancelar este follow-up?": "Cancel this follow-up?",
   "O agente não voltará a falar com esta pessoa no horário combinado, e vai saber que você desmarcou.": "The agent won't talk to this person again at the scheduled time, and will know you canceled it.",

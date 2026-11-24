@@ -1,9 +1,34 @@
 /**
  * GET /api/v1/pipelines/[id]/board
  *
- * Returns the full board snapshot for the Kanban: pipeline metadata + active
- * stages (ordered by position) + open leads (excluding archived). All RLS-
- * filtered to the caller's org via cookie session.
+ * O quadro do funil POR ETAPA: o funil, as etapas vivas e, de cada etapa, a
+ * primeira página de negócios (50, na ordem de `position_in_stage`), com o
+ * total exato da coluna e a soma por moeda da coluna INTEIRA. Tudo pela sessão
+ * (cookie), filtrado pela RLS de quem pede.
+ *
+ * ─── Por que por etapa ──────────────────────────────────────────────────────
+ *
+ * A rota lia todo negócio não arquivado do funil numa consulta só, e o PostgREST
+ * corta a resposta em 1.000 linhas: num funil de 17.669 negócios o quadro
+ * mostrava 1.000, colunas inteiras vinham vazias e a contagem, a soma e os
+ * filtros (que a tela aplicava em memória) erravam; a resposta de 1.000 linhas
+ * pesava ~1,2 MB e o quadro levava ~9 s para aparecer. Agora quem filtra,
+ * conta, soma e pagina é o banco (`fn_quadro_do_funil`, migration 9976), sobre
+ * o funil inteiro.
+ *
+ * Parâmetros (todos opcionais):
+ *   - os da barra, os MESMOS da URL do funil (`owner`, `status`, `tag`, `modo`,
+ *     `q`, `overdue`, `parados`, `motivo`, `categoria`), lidos por
+ *     `filtersFromParams`;
+ *   - `hoje=AAAA-MM-DD`: o dia de quem olha, para "Só atrasados" (#2935);
+ *   - `lead=<uuid>`: o negócio do link, que volta mesmo fora da página, do filtro
+ *     e do recorte de encerrados (o dossiê abre por ele);
+ *   - `etapa=<uuid>&offset=N`: o "Carregar mais" de UMA coluna;
+ *   - `por_etapa=N`: o tamanho da página (até 200);
+ *   - `mais=<etapa>:<n>` repetido: quantos cards cada coluna já carregou, para o
+ *     refetch do realtime não encolher a coluna;
+ *   - `visao=calendario`: um teto único sobre o funil filtrado (o Calendário não
+ *     pagina por coluna e diz quando há mais).
  *
  * Why this exists: previously useBoard hit supabase-js directly from the
  * browser. The auth cookie is httpOnly, which the browser Supabase client
@@ -28,7 +53,22 @@ import type { LeadCandidate } from "@/lib/leads/active-lead";
 import { anexarDadosDoContato, type LinhaDoContatoNoQuadro } from "@/lib/kanban/dados-do-contato";
 import { anexarAnexosAosNegocios, type LinhaDoAnexoNoQuadro } from "@/lib/kanban/anexos-no-card";
 import { camposDeArquivoDoNegocio } from "@/lib/leads/campos-do-funil";
-import { diasDeRecorte, recortaEncerradosAntigos } from "@/lib/kanban/recorte-de-encerrados";
+import { diasDeRecorte } from "@/lib/kanban/recorte-de-encerrados";
+import { filtersFromParams } from "@/lib/kanban/filters";
+import {
+  assinaturaDoQuadro,
+  CARDS_POR_ETAPA,
+  CARDS_POR_ETAPA_MAX,
+  colunasDaResposta,
+  corteDeParado,
+  filtrosDoQuadro,
+  hojeDaTela,
+  limitesDaUrl,
+  opcoesDaResposta,
+  resumoDaResposta,
+  TETO_DO_CALENDARIO,
+  type RespostaDoBancoDoQuadro,
+} from "@/lib/kanban/quadro-por-etapa";
 import {
   anexarTarefasAosNegocios,
   type LinhaDaTarefaNoQuadro,
@@ -528,6 +568,16 @@ async function withAnexos(
   };
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const MILISSEGUNDOS_POR_DIA = 24 * 60 * 60 * 1000;
+
+/** Inteiro ≥ 0 escrito só com dígitos; o resto é o padrão. */
+function inteiroDaUrl(bruto: string | null, padrao: number): number {
+  if (bruto === null || !/^\d+$/.test(bruto.trim())) return padrao;
+  const n = Number(bruto.trim());
+  return Number.isSafeInteger(n) ? n : padrao;
+}
+
 export async function GET(req: NextRequest, ctx: RouteCtx): Promise<Response> {
   const requestId = randomUUID();
   const { id: pipelineId } = await ctx.params;
@@ -546,72 +596,124 @@ export async function GET(req: NextRequest, ctx: RouteCtx): Promise<Response> {
   const authUser = await loadAuthUser();
   const t = (texto: string) => traduzir(texto, authUser?.idioma ?? "pt-BR");
 
-  const [
-    { data: pipeline, error: pipelineErr },
-    { data: stages, error: stagesErr },
-    { data: leads, error: leadsErr },
-  ] = await Promise.all([
-    supabase.from("crm_pipelines").select("*").eq("id", pipelineId).maybeSingle(),
-    supabase
-      .from("crm_stages")
-      .select("*")
-      .eq("pipeline_id", pipelineId)
-      .eq("is_archived", false)
-      .order("position"),
-    supabase
-      .from("crm_leads")
-      .select("*")
-      .eq("pipeline_id", pipelineId)
-      .neq("status", "archived")
-      .order("position_in_stage"),
-  ]);
+  // ─── O pedido ───────────────────────────────────────────────────────────
+  // Id que não é uuid não chega ao banco: o cast derrubaria a consulta com 500.
+  // `lead` inválido é ignorado (o quadro abre sem dossiê, como um link velho);
+  // `etapa` inválida é pergunta errada, e responde 422.
+  const params = req.nextUrl.searchParams;
+  const leadBruto = params.get("lead");
+  const leadPedido = leadBruto && UUID.test(leadBruto) ? leadBruto : null;
+  const etapa = params.get("etapa");
+  if (etapa !== null && !UUID.test(etapa)) {
+    return fail("validation_failed", t("Parâmetros inválidos."), 422, {
+      requestId,
+      details: { etapa: ["uuid inválido"] },
+    });
+  }
+  const offset = etapa ? inteiroDaUrl(params.get("offset"), 0) : 0;
+  const porEtapa = Math.min(
+    Math.max(inteiroDaUrl(params.get("por_etapa"), CARDS_POR_ETAPA), 1),
+    CARDS_POR_ETAPA_MAX,
+  );
+  const limites = etapa ? {} : limitesDaUrl(params.getAll("mais"));
+  const calendario = !etapa && params.get("visao") === "calendario";
+  const filtros = filtersFromParams(params);
+  const hoje = hojeDaTela(params.get("hoje")) ?? new Date().toISOString().slice(0, 10);
+
+  const [{ data: pipeline, error: pipelineErr }, { data: stages, error: stagesErr }] =
+    await Promise.all([
+      supabase.from("crm_pipelines").select("*").eq("id", pipelineId).maybeSingle(),
+      supabase
+        .from("crm_stages")
+        .select("*")
+        .eq("pipeline_id", pipelineId)
+        .eq("is_archived", false)
+        .order("position"),
+    ]);
 
   if (pipelineErr) return fail("internal_error", pipelineErr.message, 500, { requestId });
   if (stagesErr) return fail("internal_error", stagesErr.message, 500, { requestId });
-  if (leadsErr) return fail("internal_error", leadsErr.message, 500, { requestId });
   if (!pipeline)
     return fail("resource_not_found", t("Pipeline não encontrado."), 404, { requestId });
+  const organizationId = (pipeline as Pipeline).organization_id;
+  const settings = (pipeline as Pipeline).settings;
 
   // Contato pessoal some do board mas a linha continua no banco (spec 21, etapa
   // 8, decisão 2 — critério 4): o card não é listado e volta ao desmarcar, com
-  // o histórico intacto. Filtro em memória sobre a lista já lida: o board não
-  // pagina, então nada se perde por filtrar depois de ler. NUNCA `delete`.
-  const pessoais = await idsDeContatosPessoais(supabase, (pipeline as Pipeline).organization_id);
-  const leadsVisiveis =
-    pessoais.length > 0
-      ? ((leads ?? []) as Lead[]).filter(
-          (l) => l.contact_id === null || !pessoais.includes(l.contact_id),
-        )
-      : ((leads ?? []) as Lead[]);
+  // o histórico intacto. A lista vem da MESMA primitiva da caixa de entrada e
+  // vai para o banco, que a aplica ANTES de contar e paginar: filtrar depois da
+  // página deixaria a coluna com menos cards que o total diz. NUNCA `delete`.
+  const pessoais = await idsDeContatosPessoais(supabase, organizationId);
 
   // ─── O RECORTE DE ENCERRADOS ANTIGOS (#2995) ────────────────────────────
-  // A opção é POR FUNIL (`crm_pipelines.settings.ocultar_encerrados_dias`,
-  // lida do pipeline que a consulta acima já trouxe) e vem desligada: chave
-  // ausente devolve `null` e o quadro segue trazendo tudo, como sempre trouxe.
-  //
-  // Mesmo lugar e mesma técnica do filtro de contato pessoal acima — em MEMÓRIA,
-  // sobre a lista já lida —, e pelo mesmo motivo: o quadro não pagina (ordena
-  // tudo por `position_in_stage` numa leitura só), então filtrar depois de ler
-  // não perde nada e evita uma segunda ida ao banco só para saber a opção antes
-  // de buscar. É pergunta de EXIBIÇÃO: a linha continua no banco com o
-  // histórico intacto, e desligar a opção a traz de volta inteira. Nada aqui
-  // apaga, arquiva ou mexe em `status`.
-  //
-  // O `?lead=` é o negócio que o link pediu (o dossiê abre por ele): fica mesmo
-  // antigo. Ele só é comparado com a lista JÁ filtrada acima, então não traz de
-  // volta nada que o filtro de contato pessoal tirou.
-  const leadsDoQuadro = recortaEncerradosAntigos(
-    leadsVisiveis,
-    diasDeRecorte((pipeline as Pipeline).settings),
-    new Date(),
-    req.nextUrl.searchParams.get("lead"),
-  );
+  // A opção é POR FUNIL (`settings.ocultar_encerrados_dias`) e vem desligada:
+  // sem ela o quadro traz todo encerrado, como sempre trouxe. A regra é a de
+  // `recortaEncerradosAntigos` (aberto fica, encerrado sem data fica, encerrado
+  // antes do corte sai), aplicada no banco antes de contar. É pergunta de
+  // EXIBIÇÃO: nada aqui apaga, arquiva ou mexe em `status`. O `?lead=` fica mesmo
+  // antigo, mas não traz de volta o que o contato pessoal tirou.
+  const agora = new Date();
+  const dias = diasDeRecorte(settings);
+  const encerradosDesde =
+    dias === null ? null : new Date(agora.getTime() - dias * MILISSEGUNDOS_POR_DIA).toISOString();
 
-  const leadsWithOwner = await withOwnerAgents(
-    supabase,
-    (pipeline as Pipeline).organization_id,
-    leadsDoQuadro,
-  );
+  const { data: doBanco, error: quadroErr } = await supabase.rpc("fn_quadro_do_funil", {
+    p_pipeline_id: pipelineId,
+    p_filtros: filtrosDoQuadro(filtros, { settings, hoje }),
+    p_contatos_ocultos: pessoais,
+    p_encerrados_desde: encerradosDesde,
+    p_parado_antes: corteDeParado(agora).toISOString(),
+    p_etapa: etapa,
+    p_offset: offset,
+    p_limite: porEtapa,
+    p_limites: Object.keys(limites).length > 0 ? limites : null,
+    p_lead: etapa ? null : leadPedido,
+    p_limite_total: calendario ? TETO_DO_CALENDARIO : null,
+  });
+  if (quadroErr) return fail("internal_error", quadroErr.message, 500, { requestId });
+  const resposta = (doBanco ?? null) as RespostaDoBancoDoQuadro | null;
+
+  // ─── Os negócios da página (e o do link) ───────────────────────────────
+  // O banco devolveu QUAIS são; as linhas vêm por id, em lotes, como as outras
+  // etapas desta rota — no máximo uma página por coluna, nunca o funil inteiro.
+  const cards = resposta?.cards ?? [];
+  const pedido = resposta?.pedido ?? null;
+  const posicaoSeguinte = new Map<string, number | null>();
+  for (const card of cards)
+    posicaoSeguinte.set(
+      card.id,
+      card.posicao_seguinte === null ? null : Number(card.posicao_seguinte),
+    );
+  if (pedido)
+    posicaoSeguinte.set(
+      pedido.id,
+      pedido.posicao_seguinte === null ? null : Number(pedido.posicao_seguinte),
+    );
+  const ids = [...posicaoSeguinte.keys()];
+
+  const { data: linhas, error: leadsErr } =
+    ids.length === 0
+      ? { data: [], error: null }
+      : await buscaEmLotes(ids, (lote) =>
+          supabase
+            .from("crm_leads")
+            .select("*")
+            .eq("organization_id", organizationId)
+            .in("id", lote),
+        );
+  if (leadsErr) return fail("internal_error", leadsErr.message, 500, { requestId });
+
+  // A ordem é a do banco (etapa, posição, id); o negócio do link vai no fim. O
+  // filtro de contato pessoal se repete aqui como cinto: o banco já o aplicou, e
+  // uma linha que escapasse dele não pode chegar ao quadro.
+  const porId = new Map(((linhas ?? []) as Lead[]).map((l) => [l.id, l]));
+  const leadsVisiveis = ids
+    .map((id) => porId.get(id))
+    .filter((l): l is Lead => !!l && (l.contact_id === null || !pessoais.includes(l.contact_id)))
+    .map((l) => ({ ...l, posicao_seguinte: posicaoSeguinte.get(l.id) ?? null }));
+  const leadsDoQuadro = leadsVisiveis;
+
+  const leadsWithOwner = await withOwnerAgents(supabase, organizationId, leadsDoQuadro);
   if (leadsWithOwner.error) {
     return fail("internal_error", leadsWithOwner.error, 500, { requestId });
   }
@@ -688,13 +790,26 @@ export async function GET(req: NextRequest, ctx: RouteCtx): Promise<Response> {
     return fail("internal_error", leadsComMarcadores.error, 500, { requestId });
   }
 
+  // O negócio do link que NÃO passa nos filtros (ou que o recorte esconde) não
+  // entra numa coluna — a coluna diria uma coisa e o filtro outra. Ele viaja ao
+  // lado, para o dossiê abrir.
+  const naPagina = new Set(cards.map((c) => c.id));
+  const foraDoQuadro = pedido && !pedido.no_filtro && !naPagina.has(pedido.id) ? pedido.id : null;
+  const paraATela = (lead: Lead) =>
+    ocultarProvaMetaNaResposta(lead as unknown as Record<string, unknown>) as unknown as Lead;
+  const doLink = foraDoQuadro
+    ? leadsComMarcadores.leads.find((l) => l.id === foraDoQuadro)
+    : undefined;
+
   const board: BoardData = {
     pipeline: pipeline as Pipeline,
     stages: (stages ?? []) as Stage[],
-    leads: leadsComMarcadores.leads.map(
-      (lead) =>
-        ocultarProvaMetaNaResposta(lead as unknown as Record<string, unknown>) as unknown as Lead,
-    ),
+    leads: leadsComMarcadores.leads.filter((l) => l.id !== foraDoQuadro).map(paraATela),
+    colunas: colunasDaResposta(resposta, offset),
+    resumo: resumoDaResposta(resposta),
+    opcoes: opcoesDaResposta(resposta),
+    lead_pedido: doLink ? paraATela(doLink) : null,
+    assinatura: assinaturaDoQuadro(filtros, calendario ? "calendario" : "quadro"),
   };
 
   return ok(board, { requestId });

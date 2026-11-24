@@ -58,3 +58,54 @@ export function posicaoNoFimDaEtapa(etapa: readonly CardNaEtapa[], leadId: strin
   );
   return midpoint(ultima, null);
 }
+
+/**
+ * O VIZINHO DE BAIXO COM O QUADRO PAGINADO (migration 9976).
+ *
+ * O quadro vem por coluna, uma página por vez: o cache não tem mais a etapa
+ * inteira, e `proximoNaEtapaInteira` não teria onde procurar o card escondido
+ * pelo filtro ou que ainda não foi carregado. Quem sabe é o banco: cada card
+ * vem com `posicao_seguinte` (a posição do próximo card da etapa INTEIRA, sem
+ * filtro e com qualquer status) e cada coluna com a `primeira_posicao` dela.
+ *
+ * Devolve a posição de BAIXO para o `midpoint`:
+ * - solto no topo (`acima` nulo): a primeira posição da etapa inteira;
+ * - solto abaixo de um card: o próximo da etapa inteira depois dele.
+ * Nos dois casos o vizinho visível também entra, e vence quando é menor: o
+ * cache pode ter um card que acabou de ser solto ali e que o `posicao_seguinte`
+ * (lido antes) ainda não conhece. Empate entre dois VISÍVEIS continua como era
+ * (o `midpoint` dá NaN e o arrasto é cancelado). Sem os números do banco (uma
+ * resposta antiga), o resultado é o do vizinho visível.
+ */
+export function posicaoDeBaixoNaEtapa(
+  acima: (CardNaEtapa & { posicao_seguinte?: number | null }) | null,
+  abaixoVisivel: CardNaEtapa | null,
+  primeiraDaEtapa: number | null | undefined,
+): number | null {
+  const candidatos: number[] = [];
+  if (abaixoVisivel) candidatos.push(abaixoVisivel.position_in_stage);
+  if (!acima) {
+    if (typeof primeiraDaEtapa === "number") candidatos.push(primeiraDaEtapa);
+  } else if (
+    typeof acima.posicao_seguinte === "number" &&
+    acima.posicao_seguinte > acima.position_in_stage
+  ) {
+    candidatos.push(acima.posicao_seguinte);
+  }
+  return candidatos.length === 0 ? null : Math.min(...candidatos);
+}
+
+/**
+ * O FIM DA ETAPA com o quadro paginado: depois do último card da etapa INTEIRA
+ * (`ultima_posicao`, do banco) e de qualquer card já carregado nela — o maior
+ * dos dois, para um card recém-solto no fim da página também contar.
+ */
+export function posicaoNoFimDaEtapaPaginada(
+  ultimaDaEtapa: number | null | undefined,
+  carregados: readonly CardNaEtapa[],
+  leadId: string,
+): number {
+  const daPagina = carregados.filter((l) => l.id !== leadId).map((l) => l.position_in_stage);
+  const todas = typeof ultimaDaEtapa === "number" ? [...daPagina, ultimaDaEtapa] : daPagina;
+  return midpoint(todas.length === 0 ? null : Math.max(...todas), null);
+}

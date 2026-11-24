@@ -21,6 +21,8 @@ const EDITORES = [
   "components/contacts/EditContactDialog.tsx",
   "components/inbox/CRMSidePanel.tsx",
   "components/kanban/LeadFieldsForm.tsx",
+  // Os campos do CONTATO dentro do card do negócio.
+  "components/kanban/CamposDoContatoNoNegocio.tsx",
 ];
 
 function fonte(arquivo: string): string {
@@ -61,6 +63,7 @@ describe("o valor escondido segue dentro do estado de cada editor", () => {
     { arquivo: "components/contacts/EditContactDialog.tsx", valor: /value=\{customFields/ },
     { arquivo: "components/inbox/CRMSidePanel.tsx", valor: /value=\{customFields/ },
     { arquivo: "components/kanban/LeadFieldsForm.tsx", valor: /value=\{customFields/ },
+    { arquivo: "components/kanban/CamposDoContatoNoNegocio.tsx", valor: /value=\{customFields/ },
   ];
 
   for (const caso of CASOS) {

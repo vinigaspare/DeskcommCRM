@@ -34,6 +34,8 @@ import {
 import { nomeDoContato } from "@/lib/contacts/rotulo-do-contato";
 import type { Contact } from "@/lib/types/contacts";
 
+import { CamposDoContatoNoNegocio } from "./CamposDoContatoNoNegocio";
+
 interface Props {
   contactId: string | null;
   pipelineId: string;
@@ -43,6 +45,12 @@ interface Props {
    * `useContatosRelacionados` segura a chamada sem `leadId`.
    */
   leadId?: string | null;
+  /**
+   * Quem pode GRAVAR os campos do contato daqui (`agent`+, fora do suporte
+   * só-leitura) — quem decide é o dossiê, que já lê o papel. Ausente = só
+   * leitura: a tela não oferece o que a escrita recusaria.
+   */
+  podeEditarCampos?: boolean;
 }
 
 /**
@@ -63,12 +71,21 @@ interface Props {
  * `contatos-relacionados`). A aba OPCIONAL "Participantes" continua fora — ela
  * é opt-in por organização ou funil, e esse interruptor é decisão de produto.
  */
-export function ContatoDoNegocio({ contactId, pipelineId, leadId }: Props) {
+export function ContatoDoNegocio({
+  contactId,
+  pipelineId,
+  leadId,
+  podeEditarCampos = false,
+}: Props) {
   const t = useT();
   return (
     <>
       {contactId ? (
-        <ContatoVinculado contactId={contactId} pipelineId={pipelineId} />
+        <ContatoVinculado
+          contactId={contactId}
+          pipelineId={pipelineId}
+          podeEditarCampos={podeEditarCampos}
+        />
       ) : (
         <p className="text-xs text-text-muted">{t("Este negócio não tem contato vinculado.")}</p>
       )}
@@ -77,7 +94,15 @@ export function ContatoDoNegocio({ contactId, pipelineId, leadId }: Props) {
   );
 }
 
-function ContatoVinculado({ contactId, pipelineId }: { contactId: string; pipelineId: string }) {
+function ContatoVinculado({
+  contactId,
+  pipelineId,
+  podeEditarCampos,
+}: {
+  contactId: string;
+  pipelineId: string;
+  podeEditarCampos: boolean;
+}) {
   const t = useT();
   const { data, isLoading, isError } = useContact(contactId);
   const contato = data?.data;
@@ -90,22 +115,29 @@ function ContatoVinculado({ contactId, pipelineId }: { contactId: string; pipeli
   }
 
   return (
-    <Tabs defaultValue="dados" data-testid="contato-do-negocio">
-      <TabsList>
-        <TabsTrigger value="dados">{t("Dados")}</TabsTrigger>
-        <TabsTrigger value="links">{t("Links")}</TabsTrigger>
-      </TabsList>
-      <TabsContent value="dados">
-        <DadosDoContato contato={contato} />
-      </TabsContent>
-      <TabsContent value="links">
-        {/* `key` = updated_at: quando o contato é relido depois de salvar (ou
+    <>
+      <Tabs defaultValue="dados" data-testid="contato-do-negocio">
+        <TabsList>
+          <TabsTrigger value="dados">{t("Dados")}</TabsTrigger>
+          <TabsTrigger value="links">{t("Links")}</TabsTrigger>
+        </TabsList>
+        <TabsContent value="dados">
+          <DadosDoContato contato={contato} />
+        </TabsContent>
+        <TabsContent value="links">
+          {/* `key` = updated_at: quando o contato é relido depois de salvar (ou
             editado em outra tela), o formulário reinicia com o valor do
             servidor, sem um efeito de sincronização que pisaria no que a
             pessoa está digitando. */}
-        <FormularioDeLinks key={contato.updated_at} contato={contato} pipelineId={pipelineId} />
-      </TabsContent>
-    </Tabs>
+          <FormularioDeLinks key={contato.updated_at} contato={contato} pipelineId={pipelineId} />
+        </TabsContent>
+      </Tabs>
+      {/* Os campos personalizados do CONTATO (escopo `contato`, declarados no
+        funil padrão) FORA das abas: valem em qualquer aba e o rascunho não se
+        perde ao trocar de aba. É o que a oportunidade do GoHighLevel mostra e
+        o card não mostrava — só a ficha do contato tinha. */}
+      <CamposDoContatoNoNegocio contato={contato} podeEditar={podeEditarCampos} />
+    </>
   );
 }
 

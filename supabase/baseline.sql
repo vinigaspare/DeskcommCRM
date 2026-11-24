@@ -5562,15 +5562,16 @@ grant execute on function public.fn_can_view_lead(uuid, uuid)
   to authenticated, service_role;
 
 drop policy if exists "tenant_isolation_crm_leads_all" on public.crm_leads;
-drop policy if exists "crm_leads_select" on public.crm_leads;
 drop policy if exists "crm_leads_insert" on public.crm_leads;
 drop policy if exists "crm_leads_update" on public.crm_leads;
 drop policy if exists "crm_leads_delete" on public.crm_leads;
 
-create policy "crm_leads_select" on public.crm_leads
-  for select using (
-    public.fn_can_view_lead(organization_id, owner_user_id)
-  );
+-- `crm_leads_select` nasce na 0036 com o escopo do negócio, linha por linha
+-- (`fn_can_view_lead`). Desde a 9975 a policy resolve o escopo em conjunto, uma
+-- vez por consulta, e vive no bloco da 9975, lá embaixo, junto do
+-- `fn_lead_scope()`. A versão linha-por-linha que vivia aqui seria reinstalada a
+-- cada update.sh e valeria até aquele bloco: quem derruba o clone antigo é o
+-- `drop` colado no bloco final.
 
 create policy "crm_leads_insert" on public.crm_leads
   for insert with check (
@@ -74699,6 +74700,390 @@ revoke execute on function public.fn_acervo_decidir_trecho(uuid, uuid, text) fro
 grant execute on function public.fn_acervo_decidir_trecho(uuid, uuid, text) to service_role;
 
 -- ---- fim: trecho de conversa passa por revisão antes de entrar no acervo (migration 9974) ----
+
+-- ---- escopo do negócio avaliado uma vez por consulta (migration 9975) ----
+--
+-- Cria função: entra ANTES da VARREDURA anon. Só toca `crm_leads`, que nasce no
+-- corpo do dump, e lê `organizations`/`fn_user_org_ids()`/`fn_user_role_in_org()`.
+--
+-- O defeito: `crm_leads_select` chamava `fn_can_view_lead(organization_id,
+-- owner_user_id)` em TODA linha candidata. A função é `security definer` com
+-- `search_path` fixo (não é embutida) e refaz `fn_is_platform_admin()` e até duas
+-- vezes `fn_user_role_in_org()`. A migration 0739 já registrava 3 a 7 ms por
+-- linha numa instalação real, e é por isso que a Lista do funil não conta nada.
+-- O quadro por coluna precisa do TOTAL exato de cada etapa: num funil de 17.669
+-- negócios, contar pela regra por linha passa de dezenas de segundos.
+--
+-- O conserto é o da 0726 (`conversations_select`): o que depende só da SESSÃO
+-- (papel, modo de visibilidade, plataforma) sai do caminho por linha e vira
+-- conjunto calculado uma vez; a linha só é comparada com ele. A escada é a mesma
+-- de `fn_can_view_lead`, que continua intacta e segue sendo usada pelas policies
+-- de escrita de `crm_leads` e pelas tabelas filhas (atividades, vínculos, etc.).
+-- O invariante `tests/invariants/escopo-do-negocio-avaliado-uma-vez.test.ts`
+-- compara, pessoa por pessoa, o que a policy devolve com o que a função devolve:
+-- se as duas escadas divergirem um dia, ele fica vermelho.
+--
+-- `fn_lead_scope()` e não `fn_conversation_scope()`: hoje as duas escadas são
+-- iguais, mas são regras de tabelas diferentes, e mudar a visibilidade da
+-- conversa não pode mudar em silêncio quem vê o negócio.
+create or replace function public.fn_lead_scope()
+returns table (organization_id uuid, org_wide_read boolean, sees_unassigned boolean)
+language sql stable security definer
+set search_path = public
+as $$
+  select o.organization_id,
+         public.fn_user_role_in_org(o.organization_id) in ('viewer','manager','admin')
+           or coalesce((select z.settings->>'visibility_mode' from public.organizations z
+                        where z.id = o.organization_id), 'own_and_unassigned') = 'all',
+         coalesce((select z.settings->>'visibility_mode' from public.organizations z
+                   where z.id = o.organization_id), 'own_and_unassigned') = 'own_and_unassigned'
+  from public.fn_user_org_ids() as o(organization_id);
+$$;
+
+revoke all on function public.fn_lead_scope() from public, anon;
+grant execute on function public.fn_lead_scope() to authenticated, service_role;
+
+-- Só a policy de LEITURA muda. INSERT/UPDATE/DELETE tocam uma linha por vez e
+-- seguem com `fn_can_view_lead`, como estavam.
+drop policy if exists "crm_leads_select" on public.crm_leads;
+create policy "crm_leads_select" on public.crm_leads
+  for select using (
+    (select public.fn_is_platform_admin())
+    or organization_id in (
+         select s.organization_id from public.fn_lead_scope() s where s.org_wide_read
+       )
+    or (
+         owner_user_id = (select auth.uid())
+         and organization_id in (select s.organization_id from public.fn_lead_scope() s)
+       )
+    or (
+         owner_user_id is null
+         and organization_id in (
+              select s.organization_id from public.fn_lead_scope() s where s.sees_unassigned
+            )
+       )
+  );
+
+-- ---- fim: escopo do negócio avaliado uma vez por consulta (migration 9975) ----
+
+-- ---- quadro do funil por etapa (migration 9976) ----
+--
+-- Cria função: entra ANTES da VARREDURA anon. Só lê `crm_pipelines`,
+-- `crm_stages`, `crm_leads`, `contacts` e `conversations`, que nascem no corpo
+-- do dump.
+--
+-- O defeito: `GET /api/v1/pipelines/:id/board` lia todo negócio não arquivado do
+-- funil numa consulta só. O PostgREST devolve no máximo 1.000 linhas: num funil
+-- de 17.669 negócios o quadro mostrava 1.000, colunas inteiras apareciam vazias,
+-- e a contagem e a soma do cabeçalho de cada etapa (feitas na tela sobre o que
+-- veio) estavam erradas. Os filtros da barra rodavam em memória sobre os mesmos
+-- 1.000, e também erravam.
+--
+-- Esta função é `security invoker` DE PROPÓSITO: quem decide o que a pessoa vê
+-- é a RLS de cada tabela (`crm_leads_select`, que a 9975 passou a avaliar uma vez
+-- por consulta; `contacts`; `conversations`), exatamente como na leitura que o
+-- quadro fazia pela sessão. Nenhum filtro de organização vem do chamador: a
+-- organização é a do funil, que a própria RLS de `crm_pipelines` deixa ler.
+--
+-- As regras de cada filtro moram em TypeScript (`lib/kanban/filters.ts`, que a
+-- tela usava em memória) e foram trazidas para cá uma a uma. O tradutor de um
+-- lado para o outro é `lib/kanban/quadro-por-etapa.ts` (`filtrosDoQuadro`), e os
+-- dois lados são medidos com os mesmos negócios em
+-- `tests/invariants/quadro-do-funil-por-etapa.test.ts`. O que depende do relógio
+-- ou da configuração do funil chega pronto da rota: o "hoje" de quem olha
+-- (`atrasados_antes`), o corte de "parado" (`p_parado_antes`), o corte do recorte
+-- de encerrados (`p_encerrados_desde`) e a lista de motivos de uma categoria de
+-- perda (`motivos_da_categoria`).
+--
+-- O que volta (jsonb):
+--   etapas  — por etapa viva: total com os filtros, soma por moeda (com quantos
+--             têm valor e o ponderado pela chance da etapa) e a primeira e a
+--             última posição da etapa INTEIRA (sem filtro), para o arrasto e o
+--             "Mover para…" calcularem a posição sem cair em cima de card que a
+--             página não trouxe;
+--   cards   — a página: id, etapa e a posição do próximo card da etapa inteira;
+--   pedido  — o negócio do `?lead=`, mesmo fora da página, do filtro e do recorte;
+--   resumo  — o resumo do funil (abertos, sem valor, parados), sem os filtros;
+--   opcoes  — as etiquetas (três caixas) e os motivos de perda do funil, sem os
+--             filtros, para a barra oferecer o que existe no funil inteiro.
+-- `resumo` e `opcoes` só voltam no quadro inteiro (`p_etapa` nulo): o "carregar
+-- mais" de uma coluna não paga por eles.
+create or replace function public.fn_quadro_do_funil(
+  p_pipeline_id uuid,
+  p_filtros jsonb default '{}'::jsonb,
+  p_contatos_ocultos uuid[] default '{}'::uuid[],
+  p_encerrados_desde timestamptz default null,
+  p_parado_antes timestamptz default null,
+  p_etapa uuid default null,
+  p_offset integer default 0,
+  p_limite integer default 50,
+  p_limites jsonb default null,
+  p_lead uuid default null,
+  p_limite_total integer default null
+) returns jsonb
+language sql stable
+set search_path = public
+as $$
+  with
+  par as (
+    select
+      nullif(p_filtros->>'dono_usuario', '')::uuid as dono_usuario,
+      nullif(p_filtros->>'dono_agente', '')::uuid as dono_agente,
+      coalesce((p_filtros->>'sem_dono')::boolean, false) as sem_dono,
+      nullif(p_filtros->>'status', '') as status,
+      nullif(p_filtros->>'motivo', '') as motivo,
+      case when jsonb_typeof(p_filtros->'motivos_da_categoria') = 'array'
+           then array(select jsonb_array_elements_text(p_filtros->'motivos_da_categoria'))
+      end as motivos_da_categoria,
+      array(
+        select jsonb_array_elements_text(
+          case when jsonb_typeof(p_filtros->'etiquetas') = 'array'
+               then p_filtros->'etiquetas' else '[]'::jsonb end)
+      ) as etiquetas,
+      coalesce(p_filtros->>'modo', 'e') = 'ou' as modo_ou,
+      nullif(p_filtros->>'busca', '') as busca,
+      nullif(p_filtros->>'busca_digitos', '') as busca_digitos,
+      nullif(p_filtros->>'atrasados_antes', '')::date as atrasados_antes,
+      coalesce((p_filtros->>'parados')::boolean, false) as so_parados,
+      greatest(coalesce(p_offset, 0), 0) as de,
+      least(greatest(coalesce(p_limite, 50), 0), 1000) as quantos
+  ),
+  funil as (
+    select p.id, p.organization_id from public.crm_pipelines p where p.id = p_pipeline_id
+  ),
+  -- As etapas VIVAS: é o que o quadro desenha. A chance de ganho segue a régua da
+  -- coluna (`StageColumn`): ganho 100, perda 0, senão a calibrada, ou nada.
+  etapas as (
+    select s.id, s.position,
+           case when s.is_won then 100 when s.is_lost then 0 else s.win_probability end as prob
+      from public.crm_stages s
+      join funil f on f.id = s.pipeline_id and f.organization_id = s.organization_id
+     where not s.is_archived
+       and (p_etapa is null or s.id = p_etapa)
+  ),
+  -- O funil antes da barra e antes do recorte: não arquivado e sem contato
+  -- pessoal (spec 21: o card some, a linha fica). O `?lead=` sai daqui, inclusive
+  -- de etapa arquivada, como saía da leitura antiga.
+  todos as (
+    select l.id, l.organization_id, l.stage_id, l.position_in_stage, l.status,
+           l.owner_user_id, l.owner_agent_id, l.contact_id, l.tags, l.title, l.description,
+           l.lost_reason, l.value_cents, l.currency, l.recurring_value_cents,
+           l.expected_close_date, l.stage_changed_at, l.last_activity_at, l.closed_at
+      from public.crm_leads l
+      join funil f on f.id = l.pipeline_id and f.organization_id = l.organization_id
+     where l.status <> 'archived'
+       and (p_etapa is null or l.stage_id = p_etapa)
+       and (l.contact_id is null
+            or not (l.contact_id = any(coalesce(p_contatos_ocultos, '{}'::uuid[]))))
+  ),
+  -- O que o quadro pode mostrar: etapa viva e fora do recorte de encerrados
+  -- antigos (#2995 — `recortaEncerradosAntigos`: aberto fica, encerrado sem data
+  -- fica, encerrado antes do corte sai).
+  base as (
+    select t.*
+      from todos t
+      join etapas e on e.id = t.stage_id
+     where p_encerrados_desde is null
+        or t.status = 'open'
+        or t.closed_at is null
+        or t.closed_at >= p_encerrados_desde
+  ),
+  -- A barra de filtros (`applyFilters`), regra por regra.
+  filtrados as (
+    select b.*
+      from base b
+     cross join par
+      left join lateral (
+        -- O telefone do card (`anexarDadosDoContato`): o de contato anonimizado
+        -- não aparece, então também não casa a busca.
+        select case when coalesce(c.is_anonymized, false) then null
+                    else nullif(c.phone_number, '') end as telefone
+          from public.contacts c
+         where par.busca is not null
+           and c.id = b.contact_id
+           and c.organization_id = b.organization_id
+      ) tel on true
+     where (par.dono_usuario is null or b.owner_user_id = par.dono_usuario)
+       and (par.dono_agente is null or b.owner_agent_id = par.dono_agente)
+       -- "Sem responsável" é sem dono NENHUM: negócio de agente tem dono.
+       and (not par.sem_dono or (b.owner_user_id is null and b.owner_agent_id is null))
+       and (par.status is null or b.status = par.status)
+       -- Motivo ou categoria de perda pedem perdas (#1537).
+       and ((par.motivo is null and par.motivos_da_categoria is null) or b.status = 'lost')
+       and (par.motivo is null or b.lost_reason = par.motivo)
+       and (par.motivos_da_categoria is null
+            or btrim(b.lost_reason) = any(par.motivos_da_categoria))
+       -- "Só atrasados": aberto com a previsão antes do HOJE de quem olha (#2935).
+       and (par.atrasados_antes is null
+            or (b.status = 'open' and b.expected_close_date < par.atrasados_antes))
+       -- "Só parados": `estaParado` (lib/nautilus/funil.ts).
+       and (not par.so_parados
+            or (b.status = 'open'
+                and b.stage_changed_at < p_parado_antes
+                and (b.last_activity_at is null or b.last_activity_at < p_parado_antes)))
+       -- As TRÊS caixas de marcador (negócio, contato, conversas do contato). O E
+       -- é "todas na MESMA caixa" (`cardTemTodasNaMesmaCaixa`); o OU é "alguma em
+       -- qualquer caixa" (`cardTemMarcador`). A caixa da conversa é a união das
+       -- etiquetas de todas as conversas do contato.
+       and (cardinality(par.etiquetas) = 0
+            or case when par.modo_ou then
+                 b.tags && par.etiquetas
+                 or exists (select 1 from public.contacts c
+                             where c.id = b.contact_id and c.organization_id = b.organization_id
+                               and c.tags && par.etiquetas)
+                 or exists (select 1 from public.conversations cv
+                             where cv.contact_id = b.contact_id
+                               and cv.organization_id = b.organization_id
+                               and cv.tags && par.etiquetas)
+               else
+                 b.tags @> par.etiquetas
+                 or exists (select 1 from public.contacts c
+                             where c.id = b.contact_id and c.organization_id = b.organization_id
+                               and c.tags @> par.etiquetas)
+                 or (b.contact_id is not null
+                     and coalesce((select array_agg(t.tag)
+                                     from public.conversations cv
+                                    cross join lateral unnest(cv.tags) as t(tag)
+                                    where cv.contact_id = b.contact_id
+                                      and cv.organization_id = b.organization_id),
+                                  '{}'::text[]) @> par.etiquetas)
+               end)
+       -- A busca: título, descrição e telefone, em minúsculas; e, quando a busca
+       -- é só dígito e pontuação de telefone, pelos dígitos do telefone.
+       and (par.busca is null
+            or strpos(lower(coalesce(b.title, '') || ' ' || coalesce(b.description, '') || ' '
+                            || coalesce(tel.telefone, '')), par.busca) > 0
+            or (par.busca_digitos is not null
+                and strpos(regexp_replace(coalesce(tel.telefone, ''), '\D', '', 'g'),
+                           par.busca_digitos) > 0))
+  ),
+  contagem as (
+    select f.stage_id, count(*)::bigint as total from filtrados f group by f.stage_id
+  ),
+  -- A soma POR MOEDA (#1531): moeda nula sai nula, e a rota a lê como a moeda
+  -- padrão (`MOEDA_PADRAO`), como o card. O ponderado arredonda por negócio como
+  -- `Math.round` (meio para cima).
+  moedas as (
+    select f.stage_id, f.currency as moeda,
+           coalesce(sum(f.value_cents), 0)::bigint as soma_cents,
+           count(f.value_cents)::bigint as com_valor,
+           case when e.prob is null then null
+                else coalesce(sum(floor(f.value_cents::numeric * e.prob / 100 + 0.5)), 0)::bigint
+           end as ponderado_cents
+      from filtrados f
+      join etapas e on e.id = f.stage_id
+     group by f.stage_id, f.currency, e.prob
+  ),
+  numerados as (
+    select f.id, f.stage_id, f.position_in_stage,
+           row_number() over (partition by f.stage_id
+                              order by f.position_in_stage, f.id) as n,
+           row_number() over (order by e.position, f.position_in_stage, f.id) as n_geral
+      from filtrados f
+      join etapas e on e.id = f.stage_id
+  ),
+  -- A página. Por etapa (o quadro: `p_limites` guarda quantos cada coluna já
+  -- carregou, para o refetch do realtime não encolher a coluna), ou um teto
+  -- único sobre o funil filtrado (`p_limite_total`, o calendário).
+  pagina as (
+    select n.id, n.stage_id, n.position_in_stage
+      from numerados n
+     cross join par
+     where case
+             when p_limite_total is not null then n.n_geral <= least(greatest(p_limite_total, 0), 5000)
+             else n.n > par.de
+                  and n.n <= par.de + least(greatest(coalesce(
+                        (p_limites->>(n.stage_id::text))::integer, par.quantos), 0), 1000)
+           end
+  )
+  select jsonb_build_object(
+    'etapas', coalesce((
+      select jsonb_agg(jsonb_build_object(
+               'stage_id', e.id,
+               'total', coalesce(ct.total, 0),
+               'moedas', coalesce((
+                  select jsonb_agg(jsonb_build_object(
+                           'moeda', m.moeda,
+                           'soma_cents', m.soma_cents,
+                           'com_valor', m.com_valor,
+                           'ponderado_cents', m.ponderado_cents))
+                    from moedas m where m.stage_id = e.id), '[]'::jsonb),
+               -- A etapa INTEIRA, sem filtro e com qualquer status: card escondido
+               -- também ocupa posição.
+               'primeira_posicao', (select min(x.position_in_stage) from public.crm_leads x
+                                     where x.organization_id = (select organization_id from funil)
+                                       and x.stage_id = e.id),
+               'ultima_posicao', (select max(x.position_in_stage) from public.crm_leads x
+                                   where x.organization_id = (select organization_id from funil)
+                                     and x.stage_id = e.id))
+             order by e.position)
+        from etapas e
+        left join contagem ct on ct.stage_id = e.id), '[]'::jsonb),
+    'cards', coalesce((
+      select jsonb_agg(jsonb_build_object(
+               'id', p.id,
+               'stage_id', p.stage_id,
+               'posicao_seguinte', (select min(x.position_in_stage) from public.crm_leads x
+                                     where x.organization_id = (select organization_id from funil)
+                                       and x.stage_id = p.stage_id
+                                       and x.position_in_stage > p.position_in_stage))
+             order by p.stage_id, p.position_in_stage, p.id)
+        from pagina p), '[]'::jsonb),
+    'pedido', (
+      select jsonb_build_object(
+               'id', t.id,
+               'stage_id', t.stage_id,
+               'no_filtro', exists (select 1 from filtrados f where f.id = t.id),
+               'posicao_seguinte', (select min(x.position_in_stage) from public.crm_leads x
+                                     where x.organization_id = t.organization_id
+                                       and x.stage_id = t.stage_id
+                                       and x.position_in_stage > t.position_in_stage))
+        from todos t
+       where p_lead is not null and t.id = p_lead),
+    'resumo', case when p_etapa is null then (
+      select jsonb_build_object(
+               'abertos', count(*) filter (where b.status = 'open'),
+               'sem_valor', count(*) filter (where b.status = 'open'
+                                               and coalesce(b.value_cents, 0) = 0
+                                               and coalesce(b.recurring_value_cents, 0) = 0),
+               'parados', count(*) filter (where b.status = 'open'
+                                             and b.stage_changed_at < p_parado_antes
+                                             and (b.last_activity_at is null
+                                                  or b.last_activity_at < p_parado_antes)),
+               'abertos_por_etapa', coalesce((
+                  select jsonb_object_agg(z.stage_id, z.n)
+                    from (select b2.stage_id, count(*) as n from base b2
+                           where b2.status = 'open' group by b2.stage_id) z), '{}'::jsonb))
+        from base b) end,
+    'opcoes', case when p_etapa is null then jsonb_build_object(
+      'etiquetas', coalesce((
+        select jsonb_agg(distinct z.tag)
+          from (
+            select unnest(b.tags) as tag from base b
+            union
+            select unnest(c.tags) from public.contacts c
+             where c.organization_id = (select organization_id from funil)
+               and c.id in (select b.contact_id from base b where b.contact_id is not null)
+            union
+            select unnest(cv.tags) from public.conversations cv
+             where cv.organization_id = (select organization_id from funil)
+               and cv.contact_id in (select b.contact_id from base b where b.contact_id is not null)
+          ) z
+         where z.tag is not null), '[]'::jsonb),
+      'motivos', coalesce((
+        select jsonb_agg(distinct b.lost_reason)
+          from base b
+         where b.status = 'lost' and coalesce(b.lost_reason, '') <> ''), '[]'::jsonb)
+    ) end
+  );
+$$;
+
+revoke all on function public.fn_quadro_do_funil(uuid, jsonb, uuid[], timestamptz, timestamptz, uuid, integer, integer, jsonb, uuid, integer) from public, anon;
+grant execute on function public.fn_quadro_do_funil(uuid, jsonb, uuid[], timestamptz, timestamptz, uuid, integer, integer, jsonb, uuid, integer) to authenticated, service_role;
+
+notify pgrst, 'reload schema';
+
+-- ---- fim: quadro do funil por etapa (migration 9976) ----
 
 -- ---- VARREDURA anon: função nova nasce exposta em quem ATUALIZA (migration 0116) ----
 --
