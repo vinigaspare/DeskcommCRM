@@ -97,6 +97,10 @@ const ESCRITA_QUE_E_TRABALHO_DE_ATENDENTE: ReadonlyArray<string> = [
   // esse custo é limitado pelo índice único parcial da 0123: no máximo uma
   // proposta viva por contato e campo, ou seja três por contato.
   "crm_propose_contact_field",
+  // `app/api/v1/contacts/[id]/` — o PATCH de contato exige `agent`, e editar
+  // a ficha é trabalho de quem atende. Esta tool escreve MENOS que a rota: só
+  // campos de TEXTO declarados como do contato, passando pela conferência.
+  "crm_update_contact_fields",
   // `app/api/v1/ai/cases/[id]/` — exige `agent`.
   "crm_close_human_case",
   // `app/api/v1/conversations/[id]/reactivate-bot/` — POST exige `agent`.

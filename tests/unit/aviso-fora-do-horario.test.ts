@@ -39,6 +39,8 @@ const JANELA: JanelaDeAtendimento = {
   start: '08:00',
   end: '18:00',
   weekdays: [1, 2, 3, 4, 5],
+  modo: 'dentro',
+  feriados: [],
 };
 
 const TEXTO = 'Recebemos sua mensagem e respondemos no próximo horário de atendimento.';

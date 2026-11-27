@@ -41,7 +41,37 @@ export interface JanelaDeAtendimento {
   end: string;
   /** 0=domingo … 6=sábado, sem repetição, ao menos um. */
   weekdays: number[];
+  /**
+   * O que o intervalo acima QUER DIZER (pedido da editora, 27/11/2026).
+   *
+   * `dentro` (o padrão, e o único que existia): o agente atende DENTRO do
+   * intervalo e adia o que chega fora dele.
+   *
+   * `fora`: o intervalo é o horário da EQUIPE. O agente atende quando a equipe
+   * não está — à noite, no fim de semana e nos feriados — e a mensagem que
+   * chega no horário da equipe vai para a equipe, sem resposta da IA
+   * (`inbound-turn.ts`). Não é "dentro" ao contrário com outro nome: fora do
+   * horário dele o agente NÃO adia nada, porque adiar para o horário da equipe
+   * seria entregar a ela uma conversa que a IA começaria a responder às 8h.
+   */
+  modo: ModoDaJanela;
+  /**
+   * Dias em que o intervalo NÃO abre, mesmo sendo dia da semana marcado:
+   * `MM-DD` vale todo ano, `YYYY-MM-DD` vale só naquele dia. Lista explícita,
+   * e não a de `lib/lgpd/holidays-br.ts`, de propósito: aquela traz Carnaval e
+   * Corpo de Deus, que muita empresa trabalha — quem configura decide.
+   */
+  feriados: string[];
 }
+
+export const MODOS_DA_JANELA = ['dentro', 'fora'] as const;
+export type ModoDaJanela = (typeof MODOS_DA_JANELA)[number];
+
+/** `MM-DD` (todo ano) ou `YYYY-MM-DD` (um dia só). */
+export const FERIADO_RX = /^(\d{4}-)?(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/;
+
+/** Teto da lista — também o da validação (`lib/ai/agents/validation.ts`). */
+export const MAXIMO_DE_FERIADOS = 60;
 
 const HORA_RX = /^([01][0-9]|2[0-3]):([0-5][0-9])$/;
 
@@ -94,7 +124,85 @@ export function lerJanelaDeAtendimento(triggerConfig: unknown): JanelaDeAtendime
     return null;
   }
 
-  return { timezone, start, end, weekdays: dias };
+  const { modo, feriados } = bh as { modo?: unknown; feriados?: unknown };
+  // Modo desconhecido cai no `dentro`, o comportamento de sempre: ler "fora"
+  // onde ninguém escreveu calaria o agente no horário em que ele atendia.
+  const modoLido: ModoDaJanela = modo === 'fora' ? 'fora' : 'dentro';
+  const feriadosLidos = Array.isArray(feriados)
+    ? [...new Set(feriados.filter((f): f is string => typeof f === 'string' && FERIADO_RX.test(f)))].slice(
+        0,
+        MAXIMO_DE_FERIADOS,
+      )
+    : [];
+
+  return { timezone, start, end, weekdays: dias, modo: modoLido, feriados: feriadosLidos };
+}
+
+/** `YYYY-MM-DD` do dia local, no fuso da janela. */
+function dataLocal(timezone: string, agora: Date): string {
+  const partes = new Intl.DateTimeFormat('en-CA', {
+    timeZone: timezone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(agora);
+  const valor = (tipo: Intl.DateTimeFormatPartTypes): string =>
+    partes.find((p) => p.type === tipo)?.value ?? '';
+  return `${valor('year')}-${valor('month')}-${valor('day')}`;
+}
+
+/** Soma dias de CALENDÁRIO a um `YYYY-MM-DD` (aritmética em UTC, sem fuso). */
+function somarDias(ymd: string, dias: number): string {
+  const [a, m, d] = ymd.split('-').map(Number);
+  const data = new Date(Date.UTC(a ?? 1970, (m ?? 1) - 1, d ?? 1));
+  data.setUTCDate(data.getUTCDate() + dias);
+  return data.toISOString().slice(0, 10);
+}
+
+/** O dia `YYYY-MM-DD` está na lista de feriados (anual `MM-DD` ou data cheia)? */
+export function ehFeriadoDaJanela(janela: Pick<JanelaDeAtendimento, 'feriados'>, ymd: string): boolean {
+  // `?? []`: janela montada à mão (dublê, chamador antigo) sem a lista não pode
+  // virar exceção no meio do turno — sem lista, nenhum dia é feriado.
+  const feriados = (janela.feriados as string[] | undefined) ?? [];
+  return feriados.includes(ymd) || feriados.includes(ymd.slice(5));
+}
+
+/**
+ * O INTERVALO configurado está aberto agora? Dia da semana marcado, que não é
+ * feriado, e o relógio entre `start` (inclusive) e `end` (exclusive).
+ *
+ * Não diz se o AGENTE atende: no modo `fora` é justamente o contrário
+ * (`agenteAtendeAgora`). Erro de relógio ⇒ `false` (intervalo fechado), que no
+ * modo `fora` deixa o agente atender — a mesma falha aberta do arquivo.
+ */
+export function intervaloAberto(janela: JanelaDeAtendimento, agora: Date): boolean {
+  let local: { dia: number; minutos: number };
+  let hoje: string;
+  try {
+    local = relogioLocal(janela.timezone, agora);
+    hoje = dataLocal(janela.timezone, agora);
+  } catch {
+    return false;
+  }
+  const inicio = minutosDe(janela.start);
+  const fim = minutosDe(janela.end);
+  if (inicio === null || fim === null) return false;
+  return (
+    janela.weekdays.includes(local.dia) &&
+    !ehFeriadoDaJanela(janela, hoje) &&
+    local.minutos >= inicio &&
+    local.minutos < fim
+  );
+}
+
+/**
+ * O agente atende agora? `dentro`: o intervalo está aberto. `fora`: o
+ * intervalo (o da equipe) está fechado. Sem janela, sempre atende.
+ */
+export function agenteAtendeAgora(janela: JanelaDeAtendimento | null, agora: Date): boolean {
+  if (janela === null) return true;
+  const aberto = intervaloAberto(janela, agora);
+  return janela.modo === 'fora' ? !aberto : aberto;
 }
 
 /** Dia da semana (0–6) e minutos desde a meia-noite NO FUSO da janela. */
@@ -139,13 +247,21 @@ export function msAteAJanelaAbrir(janela: JanelaDeAtendimento, agora: Date): num
   const fim = minutosDe(janela.end);
   if (inicio === null || fim === null) return null;
 
-  const aberta =
-    janela.weekdays.includes(local.dia) && local.minutos >= inicio && local.minutos < fim;
-  if (aberta) return null;
+  if (intervaloAberto(janela, agora)) return null;
 
-  for (let offset = 0; offset <= 7; offset += 1) {
+  let hoje: string;
+  try {
+    hoje = dataLocal(janela.timezone, agora);
+  } catch {
+    return null; // falha aberta
+  }
+
+  // Até 40 dias à frente: a lista de feriados pode fechar semanas seguidas
+  // (recesso). Sem candidato no horizonte ⇒ falha aberta, como antes.
+  for (let offset = 0; offset <= 40; offset += 1) {
     const dia = (local.dia + offset) % 7;
     if (!janela.weekdays.includes(dia)) continue;
+    if (ehFeriadoDaJanela(janela, somarDias(hoje, offset))) continue;
     if (offset === 0 && local.minutos >= inicio) continue; // hoje a janela já passou
     const minutosAteAbrir = offset * 24 * 60 + inicio - local.minutos;
     if (minutosAteAbrir > 0) return minutosAteAbrir * 60_000;

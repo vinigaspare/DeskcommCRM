@@ -52,6 +52,10 @@ APP_ORIGIN="http://app:3000"
 # `handoff-devolucao`, 5 em 5 minutos, pelo mesmo motivo: o piso do prazo é
 # 5 min e uma varredura por minuto seriam 60 varreduras/h em toda instalação
 # para um prazo que a maioria deixa em dezenas de minutos.
+#
+# A PASSAGEM NA ABERTURA DO HORÁRIO DA EQUIPE (agente no modo `fora`) também
+# roda de 5 em 5 minutos: cinco minutos sobre as 8h não mudam nada para quem
+# escreveu à noite, e a varredura só lê agentes com a passagem ligada.
 CRONS="
 * * * * *|240|api/v1/cron/prospecting
 * * * * *|25|api/v1/cron/agent-dispatcher
@@ -65,6 +69,7 @@ CRONS="
 */5 * * * *|25|api/v1/cron/snooze-watcher
 */5 * * * *|60|api/v1/cron/handoff-devolucao
 */5 * * * *|60|api/v1/cron/rodizio-devolucao
+*/5 * * * *|60|api/v1/cron/passagem-na-abertura
 # A CAMPANHA. Minuto a minuto, e a rodada manda no máximo uma mensagem por
 # número: é o cron que dá a cadência base, e o ritmo da campanha e do canal
 # (channel_knobs + pacing_ledger) só sabem torná-la mais lenta.

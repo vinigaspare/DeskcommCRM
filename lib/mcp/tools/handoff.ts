@@ -277,7 +277,8 @@ function motivoDoAgenteExterno(texto: string | null | undefined): HandoffReason 
   return codigo === "suspected_optout" ||
     codigo === "caso_escalado" ||
     codigo === "verificacao_manual" ||
-    codigo === "limite_de_turnos"
+    codigo === "limite_de_turnos" ||
+    codigo === "horario_da_equipe"
     ? "low_confidence"
     : codigo;
 }
