@@ -4291,7 +4291,6 @@ DO $baseline_guard$ BEGIN
 IF NOT EXISTS (SELECT 1 FROM pg_policy
                 WHERE polname = 'tenant_isolation_contacts_read' AND polrelid = '"public"."contacts"'::regclass) THEN
 CREATE POLICY "tenant_isolation_contacts_read" ON "public"."contacts" FOR SELECT USING ((("organization_id" IN ( SELECT "public"."fn_user_org_ids"() AS "fn_user_org_ids")) OR "public"."fn_is_platform_admin"()));
-CREATE POLICY "tenant_isolation_contacts_write" ON "public"."contacts" FOR ALL USING ((("organization_id" IN ( SELECT "public"."fn_user_org_ids"() AS "fn_user_org_ids")) OR "public"."fn_is_platform_admin_full"())) WITH CHECK ((("organization_id" IN ( SELECT "public"."fn_user_org_ids"() AS "fn_user_org_ids")) OR "public"."fn_is_platform_admin_full"()));
 END IF; END $baseline_guard$;
 
 
@@ -74899,7 +74898,7 @@ as $$
         select case when coalesce(c.is_anonymized, false) then null
                     else nullif(c.phone_number, '') end as telefone
           from public.contacts c
-         where par.busca is not null
+         where nullif(p_filtros->>'busca', '') is not null
            and c.id = b.contact_id
            and c.organization_id = b.organization_id
       ) tel on true
@@ -79891,13 +79890,10 @@ do $$ begin perform public.fn_aplicar_mfa_provada(); end $$;
 -- ---- auditoria de segurança de 04/11/2026, papéis e policies (migration 9928) ----
 
 drop policy if exists "tenant_isolation_contacts_write" on public.contacts;
-create policy "tenant_isolation_contacts_write" on public.contacts for all
-  using ((organization_id in (select public.fn_user_org_ids())
-          and public.fn_role_at_least(organization_id, 'agent'))
-         or public.fn_is_platform_admin_full())
-  with check ((organization_id in (select public.fn_user_org_ids())
-          and public.fn_role_at_least(organization_id, 'agent'))
-         or public.fn_is_platform_admin_full());
+-- A escrita não é mais criada aqui: a migration 9977 a divide em
+-- insert/update/delete no fim do arquivo, com as MESMAS expressões. Recriá-la
+-- aqui fazia a regra `for all` voltar a valer na leitura entre esta linha e o
+-- apêndice da 9977 (numa re-aplicação pelo update.sh, somada às novas).
 
 -- ---- auditoria de segurança de 04/11/2026, papéis e policies (migration 9929) ----
 
@@ -81251,3 +81247,73 @@ grant all on public.automation_rule_event_claims to service_role;
 notify pgrst, 'reload schema';
 
 -- ---- fim: reserva por evento e ponteiro do e-mail, a reserva da regra por evento (migration 9973) ----
+
+-- ---- leitura de contatos sem a regra de escrita (migration 9977) ----
+--
+-- O defeito, medido em 27/11/2026: no crm-teste, os funis de 3.050 a 17.704
+-- negócios respondiam "canceling statement due to statement timeout" (8 s do
+-- papel `authenticated`), inclusive o "Carregar mais" de UMA coluna de 9 mil
+-- cards. A mesma `fn_quadro_do_funil` como `postgres` (sem RLS) montava o funil de
+-- 17.704 em 0,96 s. Reproduzido no pg15 com uma coluna de 9.325 negócios com
+-- contato: 1.038 ms como `authenticated`, 36 ms sem RLS. O plano (auto_explain):
+--
+--   CTE filtrados -> Nested Loop Left Join (actual time=1.401..1021.247 rows=4951)
+--     -> Index Scan using uq_contacts_org_id on contacts c_2
+--          (actual time=0.201..0.201 rows=1 loops=4951)
+--          Filter: (... ((hashed SubPlan) AND fn_role_at_least(organization_id, 'agent'))
+--                   OR fn_is_platform_admin_full() OR (hashed SubPlan) OR fn_is_platform_admin())
+--
+-- Duas causas, as duas consertadas aqui:
+--
+-- 1. `tenant_isolation_contacts_write` é `for all`, e `for all` vale também para
+--    SELECT: o Postgres junta as permissivas por OR e avaliava a regra de escrita
+--    (com `fn_role_at_least`, `security definer`, que não se expande) ANTES da de
+--    leitura, em cada contato lido. É o defeito da 0553 (catálogo) e da 0752
+--    (`channel_sessions`), e o conserto é o mesmo: a regra vira três (insert,
+--    update, delete) com as MESMAS expressões da 9928. Quem LÊ segue sendo
+--    `tenant_isolation_contacts_read`, que já cobre tudo o que a de escrita
+--    liberava (membro com papel >= agent é membro; `fn_is_platform_admin_full()`
+--    implica `fn_is_platform_admin()`): a leitura não muda para ninguém. Quem
+--    ESCREVE segue precisando ser agent+ da organização ou platform admin full.
+--
+-- 2. `fn_quadro_do_funil` procurava o telefone do contato de cada card (o
+--    `left join lateral` da busca) mesmo sem busca: a condição era
+--    `par.busca is not null`, coluna de CTE, que o planejador não sabe ser
+--    constante. Agora é `nullif(p_filtros->>'busca', '') is not null`, parâmetro
+--    da função, que vira One-Time Filter: sem busca, `contacts` nem é lido.
+--    O resto do corpo é o da 9976, sem mudança.
+--
+-- Gate: `tests/invariants/leitura-de-contatos-nao-avalia-a-regra-de-escrita.test.ts`.
+
+drop policy if exists "tenant_isolation_contacts_write" on public.contacts;
+drop policy if exists "tenant_isolation_contacts_insert" on public.contacts;
+drop policy if exists "tenant_isolation_contacts_update" on public.contacts;
+drop policy if exists "tenant_isolation_contacts_delete" on public.contacts;
+
+create policy "tenant_isolation_contacts_insert" on public.contacts
+  for insert with check (
+    (organization_id in (select public.fn_user_org_ids())
+      and public.fn_role_at_least(organization_id, 'agent'))
+    or public.fn_is_platform_admin_full()
+  );
+create policy "tenant_isolation_contacts_update" on public.contacts
+  for update using (
+    (organization_id in (select public.fn_user_org_ids())
+      and public.fn_role_at_least(organization_id, 'agent'))
+    or public.fn_is_platform_admin_full()
+  ) with check (
+    (organization_id in (select public.fn_user_org_ids())
+      and public.fn_role_at_least(organization_id, 'agent'))
+    or public.fn_is_platform_admin_full()
+  );
+create policy "tenant_isolation_contacts_delete" on public.contacts
+  for delete using (
+    (organization_id in (select public.fn_user_org_ids())
+      and public.fn_role_at_least(organization_id, 'agent'))
+    or public.fn_is_platform_admin_full()
+  );
+
+-- O corpo novo de `fn_quadro_do_funil` (a busca do telefone só com busca) foi
+-- editado NO LUGAR, no bloco da 9976 acima.
+
+-- ---- fim: leitura de contatos sem a regra de escrita (migration 9977) ----
