@@ -3183,6 +3183,7 @@ async function executarTurnoDoAgente(
           conversationSummary: briefing.body,
           inboxTitle: TITULO_DO_HANDOFF_POR_HORARIO_DA_EQUIPE,
           passagem: { origem: 'runtime_nativo', motivoCodigo: HANDOFF_REASON_HORARIO_DA_EQUIPE, briefing },
+          avisoAoLead: { avisado: false, porque: 'mensagem no horário da equipe: a equipe responde, sem aviso da IA' },
           log: runLog,
         },
       );

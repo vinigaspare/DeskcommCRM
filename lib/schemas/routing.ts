@@ -110,8 +110,16 @@ export const routingConfigSchema = z.object({
     .object({
       dono_do_card: z.boolean().default(false),
       setor_id: z.string().uuid().nullable().default(null),
+      /**
+       * Quem recebe a conversa que a IA passou por causa da CONVERSA (pedido,
+       * caso difícil, desconto…) quando o card não tem dono — a "Catarina C"
+       * do Abil, que dava toda passagem à Eduarda. Não vale para a passagem do
+       * horário da equipe nem para o card movido pela equipe: essas vão ao
+       * dono do card ou ao rodízio do setor.
+       */
+      usuario_dos_casos: z.string().uuid().nullable().default(null),
     })
-    .default({ dono_do_card: false, setor_id: null }),
+    .default({ dono_do_card: false, setor_id: null, usuario_dos_casos: null }),
 });
 export type RoutingConfig = z.infer<typeof routingConfigSchema>;
 

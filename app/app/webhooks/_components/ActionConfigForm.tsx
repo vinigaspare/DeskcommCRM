@@ -103,7 +103,9 @@ export type ActionItem =
   // Nautilus (9922): a regra de "Eventos para as plataformas" que a automação pede.
   | { type: "send_platform_event"; config: { regra_id: string } }
   // Nautilus 6.6: a IA liga para o contato.
-  | { type: "call_with_ai"; config: { motivo: MotivoDaLigacao; horas_antes?: number; observacao?: string } };
+  | { type: "call_with_ai"; config: { motivo: MotivoDaLigacao; horas_antes?: number; observacao?: string } }
+  // A "Catarina H" do Abil: a IA para e a conversa vai para a equipe. Sem campo.
+  | { type: "handoff_to_team"; config: Record<string, never> };
 
 export function defaultActionConfig(type: ActionItem["type"]): ActionItem {
   switch (type) {
@@ -133,6 +135,8 @@ export function defaultActionConfig(type: ActionItem["type"]): ActionItem {
       return { type, config: { user_id: "" } };
     case "call_webhook":
       return { type, config: { url: "" } };
+    case "handoff_to_team":
+      return { type, config: {} };
     case "start_message_flow":
       // #2647 — o padrão é follow-up, o comportamento de sempre; `atendimento`
       // é a opção que quem monta a regra escolhe, e só ela muda o caminho.
@@ -1499,6 +1503,16 @@ function InstagramSendDmForm({ config, onChange }: FormProps<ConfigDaDmDoInstagr
   );
 }
 
+/** A ação não tem campo: a tela só diz o que ela faz. */
+function PassarParaEquipeForm() {
+  const t = useT();
+  return (
+    <p className="text-sm text-muted-foreground">
+      {t("A IA para de responder este cliente e a conversa vai para a equipe, sem mensagem ao cliente.")}
+    </p>
+  );
+}
+
 export function ActionConfigForm({
   action,
   onChange,
@@ -1556,6 +1570,8 @@ export function ActionConfigForm({
           onChange={(config) => onChange({ type: action.type, config })}
         />
       );
+    case "handoff_to_team":
+      return <PassarParaEquipeForm />;
     case "start_message_flow":
       return (
         <StartMessageFlowForm

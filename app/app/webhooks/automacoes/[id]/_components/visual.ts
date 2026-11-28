@@ -80,6 +80,7 @@ export const VISUAL_DA_ACAO: Record<ActionType, VisualDaCaixa> = {
   assign_owner: { icon: UserCircle, paleta: "Atribuir atendente", ...INFO },
   call_webhook: { icon: WebhooksLogo, paleta: "Avisar outro sistema", ...ACCENT },
   start_message_flow: { icon: FlowArrow, paleta: "Iniciar follow-up", ...SUCESSO },
+  handoff_to_team: { icon: FlowArrow, paleta: "Passar para a equipe", ...SUCESSO },
   create_task: { icon: Bell, paleta: "Tarefa interna", ...AVISO },
   apply_task_plan: { icon: ListChecks, paleta: "Plano de tarefas", ...AVISO },
   // #2642 — o único destino que não é o lead: a EQUIPE. UsersThree porque quem

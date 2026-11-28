@@ -12,6 +12,9 @@
  *   2. `dono_do_card`: o negócio ABERTO mais recente do contato tem dono que é
  *      membro ativo (agent+)? A conversa vai para ele, direto — é dele o
  *      cliente, e a disponibilidade do rodízio não decide de quem é o card.
+ *   2b. `usuario_dos_casos`: sem dono no card, a passagem que nasceu da
+ *      CONVERSA (não a do horário da equipe nem a do card movido pela equipe)
+ *      vai para essa pessoa — a "Catarina C" do Abil, que dava tudo à Eduarda.
  *   3. `setor_id`: sem dono no card, a conversa ganha o setor e pede o rodízio.
  *      Quem distribui é o worker de sempre (`lib/routing/worker.ts`), que já
  *      filtra os elegíveis pelo setor e dá o card sem dono a quem receber.
@@ -27,12 +30,19 @@ import { routingConfigSchema } from "@/lib/schemas/routing";
 import type { Logger } from "../obs/logger";
 
 export type DesfechoDaAtribuicao =
-  "desligada" | "ja_tem_dono" | "dono_do_card" | "setor" | "sem_destino" | "erro";
+  "desligada" | "ja_tem_dono" | "dono_do_card" | "usuario_dos_casos" | "setor" | "sem_destino" | "erro";
 
 export interface RegraDaPassagem {
   donoDoCard: boolean;
   setorId: string | null;
+  usuarioDosCasos: string | null;
 }
+
+/**
+ * Motivos em que a conversa NÃO vai para quem cuida dos casos: a equipe chegou
+ * (horário) ou a equipe já mexeu no card. Nesses, vale o dono do card ou o setor.
+ */
+export const MOTIVOS_QUE_VAO_PARA_A_EQUIPE: ReadonlySet<string> = new Set(['horario_da_equipe', 'critical_stage']);
 
 /** Lê a regra do jsonb da organização. Nunca lança: shape torto = desligada. */
 export function lerRegraDaPassagem(settings: unknown): RegraDaPassagem {
@@ -40,14 +50,19 @@ export function lerRegraDaPassagem(settings: unknown): RegraDaPassagem {
   const lido = routingConfigSchema.shape.passagem_da_ia.safeParse(
     (routing as { passagem_da_ia?: unknown } | null | undefined)?.passagem_da_ia ?? undefined,
   );
-  if (!lido.success) return { donoDoCard: false, setorId: null };
-  return { donoDoCard: lido.data.dono_do_card, setorId: lido.data.setor_id };
+  if (!lido.success) return { donoDoCard: false, setorId: null, usuarioDosCasos: null };
+  return {
+    donoDoCard: lido.data.dono_do_card,
+    setorId: lido.data.setor_id,
+    usuarioDosCasos: lido.data.usuario_dos_casos,
+  };
 }
 
 export async function atribuirNaPassagem(
   db: pg.Pool,
   ids: { tenantId: string; leadId: string; conversationId: string },
   log: Logger,
+  motivo: string | null = null,
 ): Promise<DesfechoDaAtribuicao> {
   try {
     const org = await db.query<{ settings: unknown }>(
@@ -90,6 +105,24 @@ export async function atribuirNaPassagem(
           [ids.tenantId, ids.conversationId, dono],
         );
         return "dono_do_card";
+      }
+    }
+
+    // Sem dono no card: a passagem pela CONVERSA vai para quem cuida dos casos.
+    if (regra.usuarioDosCasos !== null && !MOTIVOS_QUE_VAO_PARA_A_EQUIPE.has(motivo ?? '')) {
+      const membro = await db.query(
+        `select 1 from user_organizations
+          where organization_id = $1 and user_id = $2 and revoked_at is null
+            and role in ('agent','manager','admin')`,
+        [ids.tenantId, regra.usuarioDosCasos],
+      );
+      if ((membro.rowCount ?? 0) > 0) {
+        await db.query(`select 1 from public.fn_conversation_assign($1, $2, $3, 'handoff', null, true)`, [
+          ids.tenantId,
+          ids.conversationId,
+          regra.usuarioDosCasos,
+        ]);
+        return 'usuario_dos_casos';
       }
     }
 
