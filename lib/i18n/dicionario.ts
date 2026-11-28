@@ -15046,6 +15046,10 @@ export const DICIONARIO: Traducoes = {
     { es: "El cliente parece haber pedido no recibir más mensajes" },
   "O contato chegou ao limite de turnos de IA do dia, e o cliente não pediu uma pessoa": { es: "El contacto llegó al límite de turnos de IA del día; el cliente no pidió una persona" },
   "A conversa chegou no horário da equipe, e a IA atende só fora dele": { es: "La conversación llegó en el horario del equipo, y la IA atiende solo fuera de él" },
+  "O cliente já estava com a equipe, então não havia o que passar.": { es: "El cliente ya estaba con el equipo, así que no había nada que pasar." },
+  "O cliente não tem conversa aberta, então não havia o que passar.": { es: "El cliente no tiene una conversación abierta, así que no había nada que pasar." },
+  "A IA para de responder este cliente e a conversa vai para a equipe, sem mensagem ao cliente.": { es: "La IA deja de responder a este cliente y la conversación pasa al equipo, sin mensaje al cliente." },
+  "Passar a conversa para a equipe (a IA para)": { es: "Pasar la conversación al equipo (la IA se detiene)" },
   "O limite de gasto com IA foi atingido — o cliente não pediu uma pessoa":
     { es: "Se alcanzó el límite de gasto en IA — el cliente no pidió hablar con una persona" },
   "O cliente demonstrou irritação na conversa":

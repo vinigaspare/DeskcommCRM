@@ -14,6 +14,7 @@ export type ActionType =
   | "assign_owner"
   | "call_webhook"
   | "start_message_flow"
+  | "handoff_to_team"
   | "create_task"
   | "apply_task_plan"
   // #2642 — o único destino que não é o lead: a EQUIPE.
@@ -90,6 +91,8 @@ export const ACTION_LABELS: Record<ActionType, string> = {
   assign_owner: "Atribuir a um atendente",
   call_webhook: "Avisar outro sistema",
   start_message_flow: "Iniciar fluxo de mensagem",
+  // A IA para de falar com o cliente; a conversa vai para a equipe, sem mensagem.
+  handoff_to_team: "Passar a conversa para a equipe (a IA para)",
   // #1540 — a ação que não fala com o cliente: o lembrete é da equipe.
   create_task: "Criar tarefa interna (sem mensagem ao cliente)",
   // #1752 — a SEQUÊNCIA em vez do lembrete único: aplica um plano salvo em

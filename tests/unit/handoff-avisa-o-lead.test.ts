@@ -75,6 +75,10 @@ const FONTES = [
   "lib/agent-engine/agent/human-handoff.ts",
   "lib/ai/handoff/orchestrator.ts",
   "app/api/v1/ai/cases/[id]/reply/route.ts",
+  // Passagem da abertura do horário da equipe e a ação de regra "passar para a
+  // equipe": nenhuma avisa o cliente, e as duas DECLARAM isso em `avisoAoLead`.
+  "lib/agent-engine/agent/passagem-na-abertura.ts",
+  "lib/automation/actions/passar-para-equipe.ts",
 ] as const;
 
 /**

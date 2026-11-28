@@ -551,6 +551,8 @@ const acoesFixas = [
   // responsável. Advocacia, saúde e serviços regulados precisam do lembrete e
   // não da mensagem; é a diferença entre o sistema lembrar a equipe e o
   // sistema falar. Mesmos campos do nó `internal_task` dos fluxos.
+  // A "Catarina H" do Abil: a regra tira a conversa da IA (`passar-para-equipe.ts`).
+  z.object({ type: z.literal("handoff_to_team"), config: z.object({}).default({}) }),
   z.object({
     type: z.literal("create_task"),
     config: z.object({

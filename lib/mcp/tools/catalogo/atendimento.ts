@@ -116,10 +116,10 @@ export const TOOLS_ATENDIMENTO = declararTools([
     // `atencao`: escreve na ficha, sem nada sair para o cliente. Só texto: o
     // campo tipado continua passando pela conferência do `crm_update_lead`.
     risco: "atencao",
-    // Em "vender", que tem folga, pelo mesmo motivo do `crm_propose_contact_field`
-    // acima: "atender" está perto do teto. Alcançável em qualquer jornada pelo
-    // modo avançado.
-    pacotes: ["vender"],
+    // Em "organizar": é cuidar dos dados do cliente. Fora de "vender" de
+    // propósito: "vender" é o pacote do onboarding, e uma vaga a mais nele fazia
+    // "evoluir" passar do teto (`tests/unit/pacote-reserva-vaga-da-critica.test.ts`).
+    pacotes: ["organizar"],
   },
   {
     name: "crm_list_conversations",

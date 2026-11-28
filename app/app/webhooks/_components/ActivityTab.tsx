@@ -90,6 +90,9 @@ function statusBadgeLabel(
 const MOTIVO_DA_PARADA: Record<string, string> = {
   internal_error: "Não foi possível concluir a ação. Confira o código técnico nos detalhes.",
   no_contact: "Esse lead entrou sem contato vinculado, então não havia para quem escrever.",
+  // Ação "Passar a conversa para a equipe".
+  ja_com_a_equipe: "O cliente já estava com a equipe, então não havia o que passar.",
+  sem_conversa: "O cliente não tem conversa aberta, então não havia o que passar.",
   // Nautilus (9922): a ação "Mandar evento para as plataformas".
   no_lead:
     "O evento não tinha negócio vinculado, então não havia o que mandar para as plataformas.",

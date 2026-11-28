@@ -480,7 +480,7 @@ export async function performHumanHandoff(
   // rodízio do setor, quando a organização ligou. Desligado = nada muda (fila
   // sem dono, como sempre). Nunca lança: a passagem acima já aconteceu.
   await guardServiceEffect();
-  const atribuicao = await atribuirNaPassagem(db, ids, opts.log);
+  const atribuicao = await atribuirNaPassagem(db, ids, opts.log, opts.reason);
   if (atribuicao !== 'desligada') {
     opts.log.info('passagem: destino da conversa', { atribuicao });
   }

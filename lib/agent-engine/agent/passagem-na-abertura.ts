@@ -150,6 +150,9 @@ export async function passarNaAberturaDaEquipe(
             motivoCodigo: HANDOFF_REASON_HORARIO_DA_EQUIPE,
             briefing,
           },
+          // Sem aviso de propósito, como a passagem das 8h do Abil: quem chega é a
+          // equipe, que fala com o cliente no horário dela.
+          avisoAoLead: { avisado: false, porque: "passagem no começo do horário da equipe: a equipe é quem fala com o cliente" },
           log,
         });
         resultado.passadas += 1;

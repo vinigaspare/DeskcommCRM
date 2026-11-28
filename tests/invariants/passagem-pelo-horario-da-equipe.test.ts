@@ -202,6 +202,33 @@ describe("passagem pelo horário da equipe", () => {
     expect(r.passadas).toBe(0);
   });
 
+  it("quem cuida dos casos: passagem pela conversa vai para ela; a do horário e a do card movido não", async () => {
+    const CT = "dfdf3333-0000-4000-8000-000000000010";
+    const CT2 = "dfdf3333-0000-4000-8000-000000000011";
+    const CT3 = "dfdf3333-0000-4000-8000-000000000012";
+    const CV1 = "dfdf4444-0000-4000-8000-000000000010";
+    const CV2 = "dfdf4444-0000-4000-8000-000000000011";
+    const CV3 = "dfdf4444-0000-4000-8000-000000000012";
+    sql(`
+      update public.organizations
+         set settings = '{"routing": {"passagem_da_ia": {"dono_do_card": true, "setor_id": "${SETOR}", "usuario_dos_casos": "${SDR}"}}}'::jsonb
+       where id = '${ORG}';
+      insert into public.contacts (id, organization_id, display_name) values
+        ('${CT}', '${ORG}', 'Casos 1'), ('${CT2}', '${ORG}', 'Casos 2'), ('${CT3}', '${ORG}', 'Casos 3') on conflict do nothing;
+      insert into public.conversations (id, organization_id, contact_id, channel_session_id, status) values
+        ('${CV1}', '${ORG}', '${CT}', '${SESSAO}', 'ai_handling'),
+        ('${CV2}', '${ORG}', '${CT2}', '${SESSAO}', 'ai_handling'),
+        ('${CV3}', '${ORG}', '${CT3}', '${SESSAO}', 'ai_handling')
+        on conflict do nothing;
+    `);
+    const ids = (ct: string, cv: string) => ({ tenantId: ORG, leadId: ct, conversationId: cv });
+    expect(await atribuirNaPassagem(pool, ids(CT, CV1), logMudo, "requested_human")).toBe("usuario_dos_casos");
+    expect(await conversa(CV1)).toMatchObject({ assigned_to_user_id: SDR });
+    expect(await atribuirNaPassagem(pool, ids(CT2, CV2), logMudo, "horario_da_equipe")).toBe("setor");
+    expect(await conversa(CV2)).toMatchObject({ assigned_to_user_id: null, sector_id: SETOR });
+    expect(await atribuirNaPassagem(pool, ids(CT3, CV3), logMudo, "critical_stage")).toBe("setor");
+  });
+
   it("organização sem a regra: a atribuição fica desligada e a conversa segue sem dono", async () => {
     const d = await atribuirNaPassagem(
       pool,
