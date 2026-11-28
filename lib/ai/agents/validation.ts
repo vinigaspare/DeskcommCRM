@@ -7,6 +7,11 @@
  * in `validateVersionReferences` and run BEFORE save AND inside the publish
  * Postgres function (defense in depth).
  */
+import {
+  FERIADO_RX,
+  MAXIMO_DE_FERIADOS,
+  MODOS_DA_JANELA,
+} from '@/lib/agent-engine/agent/janela-de-atendimento';
 import { z } from "zod";
 import { ehToolIdRemoto } from "@/lib/mcp/servidor-externo/ids";
 import { VALID_TOOL_IDS } from "@/lib/mcp/tools/catalog";
@@ -42,6 +47,20 @@ const triggerConfigSchema = z
             // campo ao salvar e o aviso nunca liga pela tela. O teto é o mesmo
             // de TAMANHO_MAXIMO_DO_TEXTO em aviso-fora-do-horario.ts.
             notice: z.string().max(1000).nullable().optional(),
+            // Modo e feriados (`janela-de-atendimento.ts`). `fora` = o intervalo
+            // é o horário da EQUIPE e o agente atende fora dele. Sem estas
+            // linhas o Zod descartaria os campos ao salvar a versão.
+            modo: z.enum(MODOS_DA_JANELA).optional(),
+            feriados: z.array(z.string().regex(FERIADO_RX)).max(MAXIMO_DE_FERIADOS).optional(),
+            // Passagem no começo do horário da equipe (só no modo `fora`;
+            // `lib/agent-engine/agent/passagem-na-abertura.ts`). `etapas_que_ficam`
+            // = etapas em que a conversa já teve desfecho e fica com a IA.
+            passagem_na_abertura: z
+              .object({
+                ligada: z.boolean(),
+                etapas_que_ficam: z.array(UUID).max(50).default([]),
+              })
+              .optional(),
           })
           .nullable()
           .optional()

@@ -80,6 +80,8 @@ const JANELA_8_18 = {
   start: "08:00",
   end: "18:00",
   weekdays: [0, 1, 2, 3, 4, 5, 6],
+  modo: "dentro",
+  feriados: [],
 };
 
 const AGENTE = {

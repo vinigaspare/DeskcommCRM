@@ -106,6 +106,22 @@ export const TOOLS_ATENDIMENTO = declararTools([
     pacotes: ["vender"],
   },
   {
+    name: "crm_update_contact_fields",
+    category: "write",
+    rotulo: "Registrar a conversa nos campos do cliente",
+    explicacao:
+      "Grava em campos de texto da ficha do cliente o que a conversa deixou claro, como as respostas dele, a " +
+      "classificação e as dúvidas. Só nos campos de texto que a empresa declarou como do contato.",
+    oQueToca: "Cadastro de clientes",
+    // `atencao`: escreve na ficha, sem nada sair para o cliente. Só texto: o
+    // campo tipado continua passando pela conferência do `crm_update_lead`.
+    risco: "atencao",
+    // Em "vender", que tem folga, pelo mesmo motivo do `crm_propose_contact_field`
+    // acima: "atender" está perto do teto. Alcançável em qualquer jornada pelo
+    // modo avançado.
+    pacotes: ["vender"],
+  },
+  {
     name: "crm_list_conversations",
     category: "read",
     rotulo: "Listar conversas",

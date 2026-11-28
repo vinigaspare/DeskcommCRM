@@ -61,6 +61,7 @@ export const AUDIT_ACTIONS = [
   "lead.imported",
   "contact.created",
   "contact.updated",
+  "contact.custom_fields_updated",
   // A varredura que copia o nome salvo na agenda do celular para a ficha.
   // Uma linha por empresa, em cada rodada que preencheu alguém dela — não uma por contato.
   "contact.address_book_name_filled",
@@ -468,6 +469,7 @@ export const AUDIT_ACTIONS = [
   // Rodada do cron que devolve ao agente o handoff parado além do prazo da
   // organização — só quando devolveu (ou falhou) alguma.
   "conversation.handoff_auto_return_run",
+  "conversation.handoff_team_hours_run",
   // A devolução AO RODÍZIO (issue #2985, fatia 1): a conversa que o rodízio
   // entregou e ninguém respondeu volta para a fila, e a pessoa fica fora dela
   // por 24 h. O par é o mesmo do handoff acima: uma linha por conversa devolvida

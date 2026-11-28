@@ -6573,6 +6573,7 @@
   "O limite de catálogos desta instalação foi atingido.": "Bu kurulumun katalog sınırına ulaşıldı.",
   "O limite de extensões ativas foi atingido. Desative uma antes de ativar outra.": "Etkin eklenti sınırına ulaşıldı. Başka birini etkinleştirmeden önce birini devre dışı bırakın.",
   "O contato chegou ao limite de turnos de IA do dia, e o cliente não pediu uma pessoa": "Kişi günlük yapay zekâ tur sınırına ulaştı ve müşteri bir kişi istemedi",
+  "A conversa chegou no horário da equipe, e a IA atende só fora dele": "Konuşma ekibin çalışma saatinde geldi ve yapay zekâ yalnızca bu saatlerin dışında yanıt veriyor",
   "O limite de gasto com IA foi atingido — o cliente não pediu uma pessoa": "AI harcama sınırına ulaşıldı — müşteri bir kişi istemedi",
   "O limite de pacotes desta instalação foi atingido.": "Bu kurulumun paket sınırına ulaşıldı.",
   "O limite diário de envios do número foi atingido — proteção contra bloqueio do WhatsApp. Libera de novo amanhã, a partir das": "Numaranın günlük gönderim sınırına ulaşıldı — WhatsApp'ın engellemesine karşı koruma. Yarın yeniden açılır, başlangıç saati:",

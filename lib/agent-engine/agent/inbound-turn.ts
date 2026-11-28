@@ -168,7 +168,7 @@ import { matchesHandoffKeyword, type PublishedAgentConfig } from './agent-config
 import { garantirPerguntaDoRoteiro, perguntaDoRoteiroPodeSair, prepararRoteiroDoTurno } from './roteiro-no-turno';
 import { validarRespostaDoFluxo } from './flow-validate';
 import { moduloLigadoComMemo } from '@/lib/instalacao/modulos';
-import { msAteAJanelaAbrir } from './janela-de-atendimento';
+import { agenteAtendeAgora, msAteAJanelaAbrir } from './janela-de-atendimento';
 import { turnoDisparaNasMensagens } from './palavra-chave-do-gatilho';
 import { agenteJaRespondeuNoAtendimento } from './agente-ja-respondeu';
 import { enviaAvisoForaDoHorario, portasDeProducao } from './aviso-fora-do-horario';
@@ -777,6 +777,17 @@ export const TITULO_DO_HANDOFF_POR_ORCAMENTO = 'Teto de gasto com IA atingido �
  * `passagens_de_atendimento.motivo_codigo` (migration 9953).
  */
 export const HANDOFF_REASON_LIMITE_DE_TURNOS = 'limite_de_turnos';
+
+/**
+ * Razão e motivo da passagem quando o agente está no modo `fora` e a mensagem
+ * chega no horário da equipe (`janela-de-atendimento.ts`). O cliente não pediu
+ * uma pessoa. Par de `MOTIVOS_DA_PASSAGEM` e do CHECK de
+ * `passagens_de_atendimento.motivo_codigo` (migration 9978).
+ */
+export const HANDOFF_REASON_HORARIO_DA_EQUIPE = 'horario_da_equipe';
+
+/** Título do item da Central da passagem pelo horário da equipe. */
+export const TITULO_DO_HANDOFF_POR_HORARIO_DA_EQUIPE = 'Horário da equipe — assumir a conversa';
 
 /** Primeira linha do resumo do handoff por teto de turnos. Texto fixo: nenhum modelo é chamado. */
 export const RESUMO_DO_HANDOFF_POR_LIMITE_DE_TURNOS =
@@ -3144,7 +3155,44 @@ async function executarTurnoDoAgente(
   // Adia, não descarta: o job volta a 'pending' na abertura, SEM consumir
   // attempts (`rescheduleJob`) — quem escreveu 22h é atendido às 8h. O throw é
   // o contrato de `JobSettledError`: o run já dispôs do job, main.ts no-opa.
-  if (!preview && liveJob().kind === 'inbound_turn' && agentConfig?.janelaDeAtendimento != null) {
+  // MODO `fora` (a IA atende só quando a equipe não está — pedido da editora,
+  // 27/11/2026): a mensagem que chega no horário da EQUIPE não é adiada nem
+  // respondida — a conversa vai para a equipe agora, sem aviso ao lead (quem
+  // escreve às 10h de uma terça é atendido por uma pessoa, e a IA não fala por
+  // ela). Mesma ordem da janela de sempre: depois das detecções determinísticas
+  // e do filtro de palavra-chave. A passagem leva a conversa à dona do card ou
+  // ao setor configurado (`atribuicao-na-passagem.ts`, dentro de
+  // `performHumanHandoff`).
+  if (
+    !preview &&
+    liveJob().kind === 'inbound_turn' &&
+    agentConfig?.janelaDeAtendimento != null &&
+    agentConfig.janelaDeAtendimento.modo === 'fora'
+  ) {
+    if (!agenteAtendeAgora(agentConfig.janelaDeAtendimento, clock())) {
+      const briefing = montarBriefingDaPassagem({
+        checkpoint: await latestCheckpoint(pool, tenantId, leadId),
+        pendentesDoCliente: inboundsPendentes,
+        motivo: { codigo: HANDOFF_REASON_HORARIO_DA_EQUIPE },
+      });
+      await performHumanHandoff(
+        pool,
+        { tenantId, leadId, conversationId: input.conversationId },
+        {
+          reason: HANDOFF_REASON_HORARIO_DA_EQUIPE,
+          conversationSummary: briefing.body,
+          inboxTitle: TITULO_DO_HANDOFF_POR_HORARIO_DA_EQUIPE,
+          passagem: { origem: 'runtime_nativo', motivoCodigo: HANDOFF_REASON_HORARIO_DA_EQUIPE, briefing },
+          log: runLog,
+        },
+      );
+      runLog.info('mensagem no horário da equipe — conversa passada para a equipe (agente no modo fora)', {
+        agent_id: agentConfig.agentId,
+        janela: `${agentConfig.janelaDeAtendimento.start}-${agentConfig.janelaDeAtendimento.end}`,
+      });
+      return;
+    }
+  } else if (!preview && liveJob().kind === 'inbound_turn' && agentConfig?.janelaDeAtendimento != null) {
     const esperaMs = msAteAJanelaAbrir(agentConfig.janelaDeAtendimento, clock());
     if (esperaMs !== null) {
       // O AVISO DE FORA DO HORÁRIO (#1926) — ANTES do adiamento, para sair na

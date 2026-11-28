@@ -98,6 +98,20 @@ export const routingConfigSchema = z.object({
    * No TypeScript, quem lê é `conversaFicaComQuemAtendeu()`, com a mesma régua.
    */
   conversation_stays_with_attendant: z.boolean().default(false),
+  /**
+   * A quem vai a conversa que a IA PASSA para a equipe (pedido da editora,
+   * 27/11/2026). Desligado por padrão: sem esta chave a passagem deixa a
+   * conversa na fila sem dono, como sempre. `dono_do_card` = vai para quem é
+   * dono do negócio aberto do contato; `setor_id` = sem dono no card, o
+   * rodízio distribui só entre as pessoas daquele setor. Quem lê é
+   * `lib/agent-engine/agent/atribuicao-na-passagem.ts`.
+   */
+  passagem_da_ia: z
+    .object({
+      dono_do_card: z.boolean().default(false),
+      setor_id: z.string().uuid().nullable().default(null),
+    })
+    .default({ dono_do_card: false, setor_id: null }),
 });
 export type RoutingConfig = z.infer<typeof routingConfigSchema>;
 

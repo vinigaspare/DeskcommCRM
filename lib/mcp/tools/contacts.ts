@@ -18,6 +18,7 @@ import type { McpContext, McpToolDefinition } from "../types";
 import { CAMPOS_PROPONIVEIS, proporDadoDoContato } from "@/lib/contacts/proposta-de-dado";
 import { nomeDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { audit } from "@/lib/audit";
+import { conferirCamposPersonalizados } from "../conferencia-de-campos";
 
 /**
  * Os telefones da ficha para a IA (Spec 31, B1): o tipo e o WhatsApp do
@@ -408,6 +409,148 @@ export const crmProposeContactField: McpToolDefinition<typeof propostaShape> = {
       proposta_id: r.id,
       campo: input.campo,
       aguardando: "confirmação de uma pessoa",
+    };
+  },
+};
+
+// ---------------------------------------------------------------------------
+// crm_update_contact_fields — os campos de TEXTO do contato que o dono declarou
+// ---------------------------------------------------------------------------
+
+/** Teto de um valor: o mesmo `textarea` longo que a ficha aceita. */
+const TETO_DO_VALOR = 5000;
+
+const camposDoContatoShape = {
+  contact_id: z.string().uuid(),
+  custom_fields: z
+    .record(z.string().min(1).max(100), z.string().max(TETO_DO_VALOR))
+    .refine((r) => Object.keys(r).length > 0 && Object.keys(r).length <= 20, {
+      message: "Mande de 1 a 20 campos.",
+    })
+    .describe("Chave do campo do contato → texto. Só campos de texto declarados como do contato no funil."),
+};
+
+/**
+ * As chaves de texto (`text`/`textarea`) com escopo `contato` nos funis da
+ * organização, cada uma com o funil que a declara (é o funil que a conferência
+ * lê para o rótulo e o padrão do campo).
+ */
+async function chavesDeTextoDoContato(supabase: SupabaseClient, organizationId: string): Promise<Map<string, string>> {
+  const { data, error } = await supabase
+    .from("crm_pipelines")
+    .select("id, settings")
+    .eq("organization_id", organizationId);
+  if (error) throw new Error(error.message);
+  const chaves = new Map<string, string>();
+  for (const linha of (data ?? []) as Array<{ id: string; settings: unknown }>) {
+    const campos = (linha.settings as { fields?: unknown } | null)?.fields;
+    if (!Array.isArray(campos)) continue;
+    for (const c of campos as Array<{ key?: unknown; type?: unknown; escopo?: unknown }>) {
+      if (c.escopo === "contato" && typeof c.key === "string" && (c.type === "text" || c.type === "textarea")) {
+        if (!chaves.has(c.key)) chaves.set(c.key, linha.id);
+      }
+    }
+  }
+  return chaves;
+}
+
+/**
+ * Grava texto em `contacts.custom_fields`, por cima do valor anterior de cada
+ * chave enviada (as outras ficam). Pedido da editora (27/11/2026): o registro
+ * da conversa — o que o cliente respondeu, a classificação, as dúvidas, o
+ * motivo da passagem — mora em campos do CONTATO, e o agente só conseguia
+ * gravar campo do card (`crm_update_lead`).
+ *
+ * Só texto, de propósito: campo tipado (número, data, e-mail, dinheiro) passa
+ * pela conferência de `lib/mcp/conferencia-de-campos.ts`, que existe para a IA
+ * não gravar o que o cliente não disse. Texto livre é síntese da conversa, e a
+ * conversa inteira fica ao lado para quem quiser conferir. Chave não declarada
+ * ou de outro tipo volta recusada, com o nome, e as outras seguem gravando.
+ * Contato anonimizado não recebe nada.
+ */
+export const crmUpdateContactFields: McpToolDefinition<typeof camposDoContatoShape> = {
+  name: "crm_update_contact_fields",
+  description:
+    "Grava texto em campos personalizados do CONTATO (os de escopo contato declarados no funil, só do tipo texto). " +
+    "Use para registrar o que a conversa deixou claro: respostas do cliente, classificação, dúvidas, motivo de passar " +
+    "para a equipe. Sobrescreve o valor anterior de cada campo enviado. Campo de outro tipo ou não declarado é " +
+    "recusado e devolvido em campos_nao_gravados.",
+  inputSchema: camposDoContatoShape,
+  category: "write",
+  requiresRole: "agent",
+  requiresScope: "mcp:write",
+  handler: async (input, ctx) => {
+    const permitidas = await chavesDeTextoDoContato(ctx.supabase, ctx.organizationId);
+    const porFunil = new Map<string, Record<string, string>>();
+    const recusados: string[] = [];
+    for (const [chave, valor] of Object.entries(input.custom_fields)) {
+      const funil = permitidas.get(chave);
+      if (funil === undefined) {
+        recusados.push(chave);
+        continue;
+      }
+      porFunil.set(funil, { ...(porFunil.get(funil) ?? {}), [chave]: valor.trim() });
+    }
+    // A conferência de sempre (#2234): o que o cliente não disse volta como
+    // erro de ensino. Por funil, porque é o funil que declara rótulo e padrão.
+    const gravar: Record<string, string> = {};
+    const errosDeEnsino: string[] = [];
+    for (const [pipelineId, campos] of porFunil) {
+      const conferencia = await conferirCamposPersonalizados(ctx, { pipelineId }, campos);
+      const aceitos = conferencia.custom_fields ?? campos;
+      for (const [chave, valor] of Object.entries(aceitos)) {
+        if (typeof valor === "string") gravar[chave] = valor;
+      }
+      for (const r of conferencia.recusados) {
+        recusados.push(r.campo);
+        errosDeEnsino.push(r.mensagem);
+      }
+    }
+    if (Object.keys(gravar).length === 0) {
+      return { gravado: false, campos_nao_gravados: recusados, mensagem: "nenhum campo de texto do contato com essas chaves." };
+    }
+
+    const { data: contato, error: erroLeitura } = await ctx.supabase
+      .from("contacts")
+      .select("custom_fields, is_anonymized")
+      .eq("organization_id", ctx.organizationId)
+      .eq("id", input.contact_id)
+      .maybeSingle();
+    if (erroLeitura) throw new Error(erroLeitura.message);
+    if (!contato) return { gravado: false, mensagem: "contato não encontrado." };
+    if ((contato as { is_anonymized?: boolean }).is_anonymized === true) {
+      return { gravado: false, mensagem: "contato anonimizado: nada foi gravado." };
+    }
+
+    const atuais = ((contato as { custom_fields?: unknown }).custom_fields ?? {}) as Record<string, unknown>;
+    const { error } = await ctx.supabase
+      .from("contacts")
+      .update({ custom_fields: { ...atuais, ...gravar } })
+      .eq("organization_id", ctx.organizationId)
+      .eq("id", input.contact_id);
+    if (error) throw new Error(error.message);
+
+    await audit({
+      action: "contact.custom_fields_updated",
+      actorUserId: ctx.actor.type === "user" ? (ctx.actor.id as string) : null,
+      organizationId: ctx.organizationId,
+      resourceType: "contact",
+      resourceId: input.contact_id,
+      requestId: ctx.requestId,
+      // Só as CHAVES: o valor é o que o cliente contou, e a auditoria não é
+      // alcançada pela anonimização.
+      metadata: {
+        actor_type: ctx.actor.type,
+        ...(ctx.actor.type === "user" ? {} : { actor_id: ctx.actor.id }),
+        campos: Object.keys(gravar),
+      },
+    });
+
+    return {
+      gravado: true,
+      campos: Object.keys(gravar),
+      ...(recusados.length > 0 ? { campos_nao_gravados: recusados } : {}),
+      ...(errosDeEnsino.length > 0 ? { erro_de_ensino: errosDeEnsino.join(" ") } : {}),
     };
   },
 };

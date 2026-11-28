@@ -53,6 +53,7 @@ import { ehOptOutProvavel } from '@/lib/opt-out/deteccao';
 import { emitAgentActivityForContact } from '@/lib/leads/agent-activity';
 
 import type { DesfechoDoAviso } from './aviso-de-escalacao';
+import { atribuirNaPassagem } from './atribuicao-na-passagem';
 
 import type { Logger } from '../obs/logger';
 import { cancelPendingCronsForLead } from '../cron/scheduler';
@@ -474,6 +475,15 @@ export async function performHumanHandoff(
       where organization_id = $1 and id = $2`,
     [ids.tenantId, ids.conversationId, SILENCE_INFINITY, opts.reason, CHAVE_DO_HANDOFF_TECNICO, marcaDaDerivacao],
   );
+
+  // (b2) A QUEM vai a conversa (`atribuicao-na-passagem.ts`): dona do card ou
+  // rodízio do setor, quando a organização ligou. Desligado = nada muda (fila
+  // sem dono, como sempre). Nunca lança: a passagem acima já aconteceu.
+  await guardServiceEffect();
+  const atribuicao = await atribuirNaPassagem(db, ids, opts.log);
+  if (atribuicao !== 'desligada') {
+    opts.log.info('passagem: destino da conversa', { atribuicao });
+  }
 
   // (c) Cancela os crons PENDENTES do lead (follow-ups agendados — F3-01/02). Idempotente,
   // via o cancel compartilhado (mesma garantia que o opt-out irrevogável usa — F4-07).

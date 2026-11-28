@@ -99,6 +99,10 @@ export const MOTIVOS_DA_PASSAGEM = [
   // (`lib/agent-engine/agent/limite-de-turnos.ts`). O cliente não pediu uma
   // pessoa. Par da migration 9953.
   "limite_de_turnos",
+  // O agente atende só fora do horário da equipe (modo `fora` da janela) e a
+  // mensagem chegou no horário dela, ou a equipe abriu e a conversa ficou sem
+  // desfecho. O cliente não pediu uma pessoa. Par da migration 9978.
+  "horario_da_equipe",
 ] as const;
 export type MotivoDaPassagem = (typeof MOTIVOS_DA_PASSAGEM)[number];
 
@@ -145,6 +149,7 @@ export const FRASE_DO_MOTIVO = {
   caso_escalado: "Uma pessoa da equipe escalou um atendimento",
   verificacao_manual: "Um fluxo automático coletou dados e passou a conversa para verificação humana",
   limite_de_turnos: "O contato chegou ao limite de turnos de IA do dia, e o cliente não pediu uma pessoa",
+  horario_da_equipe: "A conversa chegou no horário da equipe, e a IA atende só fora dele",
 } satisfies Record<MotivoDaPassagem, string>;
 
 /**

@@ -15045,6 +15045,7 @@ export const DICIONARIO: Traducoes = {
   "O cliente parece ter pedido para não receber mais mensagens":
     { es: "El cliente parece haber pedido no recibir más mensajes" },
   "O contato chegou ao limite de turnos de IA do dia, e o cliente não pediu uma pessoa": { es: "El contacto llegó al límite de turnos de IA del día; el cliente no pidió una persona" },
+  "A conversa chegou no horário da equipe, e a IA atende só fora dele": { es: "La conversación llegó en el horario del equipo, y la IA atiende solo fuera de él" },
   "O limite de gasto com IA foi atingido — o cliente não pediu uma pessoa":
     { es: "Se alcanzó el límite de gasto en IA — el cliente no pidió hablar con una persona" },
   "O cliente demonstrou irritação na conversa":

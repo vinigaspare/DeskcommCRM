@@ -25,6 +25,11 @@ import { eventoCasaComGatilhoDoInstagram } from "./gatilhos-do-instagram";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { EventRow, HandlerResult } from "@/lib/event-log/dispatcher";
 import { evaluateConditions, type Conditions } from "@/lib/automation/conditions";
+import {
+  CAMPO_AGENTE_ATENDE_AGORA,
+  agentesQueAtendemAgora,
+  regrasCitamAgenteAtendeAgora,
+} from "@/lib/automation/agente-atende-agora";
 import { hidratarCamposDoFunil } from "@/lib/automation/campos-do-render";
 import { getAction } from "@/lib/automation/actions";
 import { resultadosParaRecibo } from "@/lib/automation/resultado-para-recibo";
@@ -553,6 +558,12 @@ export async function runAutomationForEvent(
   }
 
   const context = await buildContext(admin, row);
+  // "O agente atende agora?" (`agente-atende-agora.ts`): só quando alguma regra
+  // do evento cita o campo. Erro de leitura sobe — o evento é re-tentado, e
+  // seguir sem o campo mandaria o lead da noite para o ramo da pessoa.
+  if (regrasCitamAgenteAtendeAgora(matched)) {
+    context[CAMPO_AGENTE_ATENDE_AGORA] = await agentesQueAtendemAgora(admin, row.organization_id, new Date());
+  }
   // O pré-check acima só acha o contato pelo payload (`contact_id`/`conversation_id`).
   // O aniversário (`contact.birthday`) traz o contato em `entity_id`, e o evento de
   // negócio ou de compromisso traz o contato pelo lead/compromisso: o contexto
