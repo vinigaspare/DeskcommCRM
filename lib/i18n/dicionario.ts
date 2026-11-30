@@ -9944,8 +9944,8 @@ export const DICIONARIO: Traducoes = {
     es: "Espera unos minutos y vuelve a abrir el enlace de la invitación.",
   },
   "Convite inválido ou expirado": { es: "Invitación inválida o vencida" },
-  "Este link não é válido ou já passou da janela de 24h. Peça um novo convite ao admin do tenant.": {
-    es: "Este enlace no es válido o ya pasaron las 24h de vigencia. Pide una nueva invitación al admin del tenant.",
+  "Este link não é válido ou já passou da janela de 24h. Peça um novo convite ao administrador da empresa.": {
+    es: "Este enlace no es válido o ya pasaron las 24h de vigencia. Pide una nueva invitación al administrador de la empresa.",
   },
   "Você foi convidado": { es: "Te invitaron" },
   "Criar minha conta": { es: "Crear mi cuenta" },

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { LogoDaFachada } from "@/components/branding/LogoDaFachada";
+import { marcaDaSaida } from "@/lib/branding/saida";
 import { createClient } from "@/lib/supabase/server";
 import { IdiomaProvider } from "@/lib/i18n/IdiomaProvider";
 import { normalizarIdioma } from "@/lib/i18n/idiomas";
@@ -15,11 +17,15 @@ export default async function ForbiddenPage() {
     data: { user },
   } = await supabase.auth.getUser();
   const idioma = normalizarIdioma((user?.user_metadata?.locale as string | undefined) ?? null);
+  const marca = await marcaDaSaida(null);
 
   return (
     <IdiomaProvider locale={idioma}>
       <main className="flex min-h-screen items-center justify-center p-8">
         <Card className="w-full max-w-md p-8 text-center">
+          <div className="mb-6">
+            <LogoDaFachada marca={marca} />
+          </div>
           <h1 className="text-2xl font-semibold">{traduzir("403 — Sem permissão", idioma)}</h1>
           <p className="mt-2 text-sm text-muted-foreground">
             {traduzir("Você não tem acesso a essa área.", idioma)}

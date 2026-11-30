@@ -16,6 +16,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { authRateLimited, AUTH_LIMITS } from "@/lib/auth/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 import { AcceptInviteForm } from "./AcceptInviteForm";
+import { sairParaAceitarConvite } from "@/app/actions/auth/signOut";
+import { LogoDaFachada } from "@/components/branding/LogoDaFachada";
+import { marcaDaSaida, type MarcaDeSaida } from "@/lib/branding/saida";
 import { IdiomaProvider } from "@/lib/i18n/IdiomaProvider";
 import { idiomaDoVisitante } from "@/lib/i18n/idiomaAnonimo";
 import type { Idioma } from "@/lib/i18n/idiomas";
@@ -44,6 +47,7 @@ export default async function AcceptInvitePage({ params }: PageProps) {
     (user?.user_metadata?.locale as string | undefined) ?? null,
   );
   const t = (texto: string) => traduzir(texto, idioma);
+  const marca = await marcaDaSaida(null);
 
   // O gargalo de enumeração é AQUI, não no aceite: a rota é pública e cada
   // GET testa um token. Sem teto, varrer o espaço de tokens sai de graça
@@ -51,7 +55,7 @@ export default async function AcceptInvitePage({ params }: PageProps) {
   // entre token válido e inválido para quem está varrendo.
   if (await authRateLimited("invite_accept", null, AUTH_LIMITS.invite_accept)) {
     return (
-      <Shell idioma={idioma}>
+      <Shell idioma={idioma} marca={marca}>
         <h1 className="text-xl font-semibold">{t("Muitas tentativas")}</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           {t("Aguarde alguns minutos e abra o link do convite de novo.")}
@@ -64,11 +68,11 @@ export default async function AcceptInvitePage({ params }: PageProps) {
 
   if (!payload) {
     return (
-      <Shell idioma={idioma}>
+      <Shell idioma={idioma} marca={marca}>
         <h1 className="text-xl font-semibold">{t("Convite inválido ou expirado")}</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           {t(
-            "Este link não é válido ou já passou da janela de 24h. Peça um novo convite ao admin do tenant.",
+            "Este link não é válido ou já passou da janela de 24h. Peça um novo convite ao administrador da empresa.",
           )}
         </p>
       </Shell>
@@ -78,7 +82,7 @@ export default async function AcceptInvitePage({ params }: PageProps) {
   if (!user) {
     const next = encodeURIComponent(`/team/accept-invite/${token}`);
     return (
-      <Shell idioma={idioma}>
+      <Shell idioma={idioma} marca={marca}>
         <h1 className="text-xl font-semibold">{t("Você foi convidado")}</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           {t("Use o e-mail")} <strong>{payload.email}</strong>{" "}
@@ -113,14 +117,15 @@ export default async function AcceptInvitePage({ params }: PageProps) {
   const userEmail = (user.email ?? "").trim().toLowerCase();
   if (userEmail !== payload.email.trim().toLowerCase()) {
     return (
-      <Shell idioma={idioma}>
+      <Shell idioma={idioma} marca={marca}>
         <h1 className="text-xl font-semibold">{t("Email não corresponde")}</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           {t("Você está logado como")} <strong>{user.email}</strong>,{" "}
           {t("mas o convite foi enviado para")} <strong>{payload.email}</strong>.{" "}
           {t("Saia e faça login com o email correto.")}
         </p>
-        <form action="/api/auth/signout" method="post" className="mt-4">
+        <form action={sairParaAceitarConvite} className="mt-4">
+          <input type="hidden" name="token" value={token} />
           <button
             type="submit"
             className="rounded-md border px-4 py-2 text-sm font-medium hover:bg-accent"
@@ -139,11 +144,11 @@ export default async function AcceptInvitePage({ params }: PageProps) {
   const convite = await lerConviteAberto(createAdminClient(), payload, user.id);
   if (!convite || convite === "erro") {
     return (
-      <Shell idioma={idioma}>
+      <Shell idioma={idioma} marca={marca}>
         <h1 className="text-xl font-semibold">{t("Convite inválido ou expirado")}</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           {t(
-            "Este link não é válido ou já passou da janela de 24h. Peça um novo convite ao admin do tenant.",
+            "Este link não é válido ou já passou da janela de 24h. Peça um novo convite ao administrador da empresa.",
           )}
         </p>
       </Shell>
@@ -151,7 +156,7 @@ export default async function AcceptInvitePage({ params }: PageProps) {
   }
 
   return (
-    <Shell idioma={idioma}>
+    <Shell idioma={idioma} marca={marca}>
       <h1 className="text-xl font-semibold">{t("Aceitar convite")}</h1>
       <p className="mt-2 text-sm text-muted-foreground">
         {t("Você foi convidado para entrar como")} <strong>{convite.role}</strong>.{" "}
@@ -166,11 +171,26 @@ export default async function AcceptInvitePage({ params }: PageProps) {
 // `IdiomaProvider` — o único que acerta o `lang` do documento (ver
 // `admin/forbidden/page.tsx`). Sem ele, o convite em espanhol saía com
 // `lang="pt-BR"`, na primeira tela que o convidado vê.
-function Shell({ idioma, children }: { idioma: Idioma; children: React.ReactNode }) {
+function Shell({
+  idioma,
+  marca,
+  children,
+}: {
+  idioma: Idioma;
+  marca: MarcaDeSaida;
+  children: React.ReactNode;
+}) {
+  // O convite é a primeira tela de quem entra numa empresa: leva o logo da
+  // instalação, como as telas de acesso (`LogoDaFachada`).
   return (
     <IdiomaProvider locale={idioma}>
       <div className="flex min-h-screen items-center justify-center p-6">
-        <div className="w-full max-w-md rounded-lg border bg-card p-8 shadow-sm">{children}</div>
+        <div className="w-full max-w-md rounded-lg border bg-card p-8 shadow-sm">
+          <div className="mb-6">
+            <LogoDaFachada marca={marca} />
+          </div>
+          {children}
+        </div>
       </div>
     </IdiomaProvider>
   );

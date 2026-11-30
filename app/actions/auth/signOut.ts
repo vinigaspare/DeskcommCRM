@@ -36,6 +36,22 @@ export async function sairParaAbrirOLink(formulario: FormData): Promise<void> {
   redirect(`/login/continuar?${new URLSearchParams({ type, token_hash: tokenHash }).toString()}`);
 }
 
+/**
+ * O "Sair" da tela de convite quando a pessoa está logada com OUTRO e-mail. O
+ * botão antigo postava em `/api/auth/signout`, que não existe (404) e deixava a
+ * pessoa logada. Encerra a sessão e volta para o MESMO convite, para entrar ou
+ * criar conta com o e-mail certo. O token só volta para a URL se tiver a forma
+ * do token assinado (`<corpo>.<assinatura>` em base64url).
+ */
+export async function sairParaAceitarConvite(formulario: FormData): Promise<void> {
+  await encerrarSessaoDoNavegador();
+  const token = formulario.get("token");
+  if (typeof token === "string" && token.length <= 4096 && /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token)) {
+    redirect(`/team/accept-invite/${token}`);
+  }
+  redirect("/login");
+}
+
 async function encerrarSessaoDoNavegador(): Promise<void> {
   const supabase = await createClient();
   const {
